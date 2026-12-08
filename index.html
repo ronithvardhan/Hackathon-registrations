@@ -433,6 +433,42 @@ dialog.policy::backdrop{background:rgba(0,0,0,.78)}
 .form-dlg [hidden]{display:none!important}
 .f-plans{align-items:stretch}.f-plan span{height:100%}
 
+/* ---------- thank-you screen (after a verified payment) ---------- */
+dialog.thanks{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--wall);color:var(--cream);overflow:hidden auto;overscroll-behavior:contain}
+dialog.thanks[open]{animation:tyin .4s ease}
+@keyframes tyin{from{opacity:0}}
+.ty{position:relative;min-height:100%;overflow:hidden;display:grid;align-items:center;padding:clamp(76px,8vw,96px) max(5vw,20px) clamp(36px,5vw,64px)}
+.ty[hidden]{display:none}
+.ty-grid{position:relative;z-index:1;width:100%;max-width:1160px;margin:0 auto;display:grid;gap:clamp(30px,5vw,72px);align-items:center}
+@media(min-width:960px){.ty-grid{grid-template-columns:1.25fr .75fr}}
+.ty-stamp{display:inline-block;background:var(--red);color:#fff;font:400 15px/1.2 var(--type);text-transform:uppercase;padding:9px 13px 7px;transform:rotate(-2deg)}
+.ty h2{font:400 clamp(76px,min(11.5vw,21vh),168px)/.9 var(--display);text-transform:uppercase;margin:22px 0 0}
+@media(max-width:959px){.ty h2{font-size:clamp(60px,20vw,150px)}}
+.ty h2 span,.ty h2 em{display:block;white-space:nowrap}
+.ty h2 em{font-style:normal;color:transparent;-webkit-text-stroke:2px var(--cream)}
+.ty-line{font:500 clamp(20px,2vw,27px)/1.35 var(--body);letter-spacing:-.015em;margin-top:26px;max-width:30ch}
+.ty-soon{color:#bdbdbd;margin-top:10px;font-size:17px;max-width:46ch}
+.ty-wa{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;margin-top:28px;max-width:560px;padding:16px 18px;background:#25D366;color:#0E0E0E;text-decoration:none;box-shadow:5px 5px 0 rgba(255,255,255,.18);transition:translate .3s var(--ease),box-shadow .3s var(--ease)}
+.ty-wa:hover,.ty-wa:focus-visible{translate:-2px -2px;box-shadow:8px 8px 0 rgba(255,255,255,.22)}
+.ty-wa svg{width:44px;height:44px}
+.ty-wa b{display:block;font:400 clamp(24px,2.3vw,30px)/1.05 var(--display);text-transform:lowercase}
+.ty-wa small{display:block;font:500 15px/1.35 var(--body);margin-top:4px}
+.ty-wa i{font-style:normal;font-size:38px;line-height:1;animation:tynudge 1.5s ease-in-out infinite}
+@keyframes tynudge{50%{translate:5px -5px;rotate:8deg}}
+.ty-ticket{padding:30px 28px 28px;transform:rotate(1.6deg)}
+.ty-ticket h3{font:400 38px/.95 var(--display);text-transform:lowercase;padding-bottom:14px;border-bottom:2.5px solid var(--ink)}
+.ty-ticket dl{margin:0}
+.ty-ticket dl div{padding:11px 0;border-bottom:1.5px solid var(--rule)}
+.ty-ticket dt{font:400 13.5px var(--type);color:var(--ink3)}
+.ty-ticket dd{margin:2px 0 0;font:700 18px/1.3 var(--narrow);overflow-wrap:anywhere}
+.ty-ticket #regId{font:400 34px/1 var(--display)}
+.ty-ticket p{font-size:15px;color:var(--ink2);margin-top:14px}
+.ty-x{position:absolute;z-index:3;right:max(4vw,16px);top:18px;width:46px;height:46px;border:2px solid #555;background:var(--wall);color:var(--cream);font:400 26px/1 var(--display);cursor:pointer}
+.ty-x:hover{background:var(--cream);color:var(--ink)}
+.scrap{position:absolute;top:-40px;left:var(--x);width:var(--s);height:calc(var(--s)*1.5);background:var(--c);pointer-events:none;animation:scrap var(--d) linear var(--w) both}
+@keyframes scrap{0%{transform:translateY(0) rotate(0)}99%{opacity:1}100%{opacity:0;transform:translate(var(--dx),115vh) rotateX(540deg) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){.scrap{display:none}}
+
 /* ================= PAPER MOTION ================= */
 .tiltable{will-change:transform;transform-origin:50% 50%}
 .glare{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .45s ease;mix-blend-mode:soft-light;
@@ -920,16 +956,6 @@ span.parallax{display:inline-block}
       <p class="f-hint" style="text-align:center">Secure payment by Razorpay · UPI, cards, netbanking, wallets</p>
     </form>
 
-    <div class="f-done" id="regDone" hidden>
-      <span class="stamp">Payment verified</span>
-      <h2>you're in.</h2>
-      <p>Registration ID: <b id="regId">—</b></p>
-      <p>Payment reference: <b id="regPayRef">—</b></p>
-      <p>Status: <b id="regStatus">Confirmed</b> · Amount paid: <b id="regPaid">—</b></p>
-      <p>A confirmation email is on its way to the lead participant. We'll share the date, venue and onboarding details there.</p>
-      <button class="btn btn-ghost f-close" type="button">Close</button>
-    </div>
-
     <div class="f-done" id="regPending" hidden>
       <span class="stamp" id="pendStamp">Payment pending</span>
       <h2 id="pendTitle">almost there.</h2>
@@ -939,6 +965,37 @@ span.parallax{display:inline-block}
       <button class="btn btn-primary" type="button" id="payRetry">Pay now</button>
       <button class="btn btn-ghost" type="button" id="payCheck">Check payment status</button>
       <button class="btn btn-ghost f-close" type="button">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ============ THANK YOU (after a verified payment) ============ -->
+<dialog class="thanks" id="dlg-thanks" aria-labelledby="tyTitle">
+  <div class="ty" id="regDone" hidden>
+    <button class="ty-x f-close" type="button" aria-label="Close">×</button>
+    <div class="ty-grid">
+      <div>
+        <p class="ty-stamp">Payment verified</p>
+        <h2 id="tyTitle"><span>You're on</span> <em>the list.</em></h2>
+        <p class="ty-line">Something big is starting, and you're in it from day one.</p>
+        <p class="ty-soon">Thank you for registering. We'll get back to you soon!</p>
+        <a class="ty-wa" href="https://whatsapp.com/channel/0029VbDNpjV84Om8HvHpeT30" target="_blank" rel="noopener" data-track="whatsapp_channel_click" data-loc="thank_you">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.97L2 22l5.17-1.5A9.93 9.93 0 1 0 12.04 2Zm0 18.1c-1.5 0-2.96-.4-4.23-1.16l-.3-.18-3.07.9.92-2.98-.2-.31a8.17 8.17 0 1 1 6.88 3.73Zm4.48-6.12c-.25-.12-1.45-.72-1.68-.8-.22-.08-.39-.12-.55.13-.16.24-.63.8-.77.96-.14.16-.28.18-.53.06a6.7 6.7 0 0 1-3.35-2.93c-.25-.43.25-.4.72-1.34.08-.16.04-.3-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.43.06-.65.3-.22.25-.86.84-.86 2.04s.88 2.37 1 2.53c.12.16 1.73 2.64 4.19 3.7 1.56.67 2.17.73 2.95.61.47-.07 1.45-.59 1.66-1.16.2-.57.2-1.06.14-1.16-.06-.11-.22-.17-.47-.27Z"/></svg>
+          <span><b>Join the WhatsApp channel</b><small>Dates, venue and updates. Tap to follow.</small></span>
+          <i aria-hidden="true">🚀</i>
+        </a>
+      </div>
+      <div class="paper ty-ticket tear1">
+        <h3>your spot</h3>
+        <dl>
+          <div><dt>Registration ID</dt><dd id="regId">—</dd></div>
+          <div><dt>Name</dt><dd id="regName">—</dd></div>
+          <div><dt>Status</dt><dd id="regStatus">Confirmed</dd></div>
+          <div><dt>Amount paid</dt><dd id="regPaid">—</dd></div>
+          <div><dt>Payment reference</dt><dd id="regPayRef">—</dd></div>
+        </dl>
+        <p>We're also emailing these details to the lead participant.</p>
+      </div>
     </div>
   </div>
 </dialog>
@@ -1527,20 +1584,34 @@ window.HACKATHON_CONFIG = {
     rf.hidden = which !== "form"; $("#regDone").hidden = which !== "done"; $("#regPending").hidden = which !== "pending";
     var lb = $("#dlg-register .legal-body"); if (lb) lb.scrollTop = 0;
   }
+  /* Modal dialogs sit above everything, including Razorpay's window: close ours before Checkout opens, bring it back after. */
+  function ensureDlg(id) { var d = $("#dlg-" + id); if (d && !d.open) openDlg(id); }
+  var checkoutJs = null;
   function loadCheckout() {
     if (window.Razorpay) return Promise.resolve();
-    return new Promise(function (res, rej) {
+    if (checkoutJs) return checkoutJs;
+    checkoutJs = new Promise(function (res, rej) {
       var s = document.createElement("script"); s.src = "https://checkout.razorpay.com/v1/checkout.js";
       s.onload = function () { window.Razorpay ? res() : rej(new Error("checkout_unavailable")); };
       s.onerror = function () { rej(new Error("checkout_unavailable")); };
       document.head.appendChild(s);
     });
+    checkoutJs.catch(function () { checkoutJs = null; });       // allow a retry after a network error
+    return checkoutJs;
+  }
+  var scrapBox = document.createElement("div");
+  function scraps() {                                            // torn-paper confetti
+    var colors = ["#EEEDEA", "#C8312F", "#8b8b8b", "#25D366"], rnd = function (a, b) { return a + Math.random() * (b - a); }, h = "";
+    for (var i = 0; i < 44; i++) h += '<i class="scrap" style="--x:' + rnd(0, 100) + "%;--s:" + rnd(7, 15) + "px;--c:" + colors[i % 4] + ";--d:" + rnd(2.6, 5) + "s;--w:" + rnd(0, 1.4) + "s;--dx:" + rnd(-90, 90) + "px;--r:" + rnd(-500, 500) + 'deg"></i>';
+    scrapBox.setAttribute("aria-hidden", "true"); scrapBox.innerHTML = h; $("#regDone").appendChild(scrapBox);
   }
   function showPaid(j) {
     $("#regId").textContent = j.id; $("#regPayRef").textContent = j.paymentId || "—";
     $("#regStatus").textContent = j.registrationStatus === "Needs review" ? "Paid · under review" : "Confirmed";
     $("#regPaid").textContent = j.amount ? inr(j.amount) : "—";
+    $("#regName").textContent = (cur && cur.name) || "—";
     track("registration_paid", { plan: cur && cur.plan, amount: j.amount }); idem = newKey(); show("done");
+    ensureDlg("thanks"); $("#dlg-thanks").scrollTop = 0; scraps();
   }
   function showPending(j, kind, msg) {
     $("#pendId").textContent = j.id; $("#pendAmt").textContent = j.amount ? inr(j.amount) : "—";
@@ -1548,7 +1619,7 @@ window.HACKATHON_CONFIG = {
     $("#pendTitle").textContent = kind === "failed" ? "that didn't go through." : kind === "processing" ? "hang tight." : "almost there.";
     $("#pendMsg").textContent = msg || "Your details are saved, but your seat isn't confirmed until the payment is completed.";
     $("#payRetry").hidden = kind === "processing" || !(cur && cur.orderId);
-    show("pending");
+    show("pending"); ensureDlg("register");
   }
   function openCheckout() {
     var o = cur;
@@ -1562,7 +1633,7 @@ window.HACKATHON_CONFIG = {
       $("#payRetry").textContent = "Pay " + inr(o.amount);
       return showPending(o, "pending", "Heads up: the price for your pass is " + inr(o.amount) + (o.phase === "earlyBird" ? " (Early Bird)" : " (Early Bird has ended)") + ", not " + inr(o.shown) + ". Tap Pay to continue at " + inr(o.amount) + ".");
     }
-    loadCheckout().then(function () {
+    return loadCheckout().then(function () {
       var done = false;
       var rzp = new window.Razorpay({
         key: o.keyId, order_id: o.orderId, amount: o.amountPaise, currency: o.currency || "INR",
@@ -1585,6 +1656,7 @@ window.HACKATHON_CONFIG = {
         send({ action: "payment_failed", id: o.id, razorpay_order_id: o.orderId, reason: (er.description || "Payment failed").slice(0, 150) }).catch(function () {});
       });
       track("payment_opened", { plan: o.plan, amount: o.amount });
+      $$("dialog[open]").forEach(function (d) { d.close(); });
       rzp.open();
     }).catch(function () {
       showPending(o, "pending", "We couldn't load the secure payment window. Check your connection (or turn off an ad blocker) and tap Pay now.");
@@ -1611,9 +1683,10 @@ window.HACKATHON_CONFIG = {
     var data = collectReg(); data.action = "register"; data.idempotencyKey = idem;
     send(data).then(function (j) {
       track("registration_submitted", { plan: data.plan, members: data.members.length, mode: data.mode });
-      cur = Object.assign({}, j, { email: data.members[0].email, plan: j.plan || data.plan, shown: priceFor(data.plan) });
+      cur = Object.assign({}, j, { email: data.members[0].email, name: data.members[0].name, plan: j.plan || data.plan, shown: priceFor(data.plan) });
       if (j.status === "paid") return showPaid(j);
-      openCheckout();
+      btn.textContent = "Opening Razorpay…";
+      return openCheckout();
     }).catch(function (x) {
       track("registration_error", { reason: x.message });
       err.textContent = errText(x); err.hidden = false;
@@ -1661,7 +1734,7 @@ window.HACKATHON_CONFIG = {
       if (plan === "regular" && phase() === "earlyBird") plan = "early_bird";
       if (plan) { var inp = $("input[name=plan][value=" + plan + "]", rf); if (inp) { inp.checked = true; renderMembers(); } }
       if (!$("#regDone").hidden) { rf.reset(); renderMembers(); setSubmitLabel(); show("form"); }
-      openDlg("register"); track("registration_form_open", { plan: plan || "", location: r.getAttribute("data-loc") || "" });
+      openDlg("register"); loadCheckout().catch(function () {}); track("registration_form_open", { plan: plan || "", location: r.getAttribute("data-loc") || "" });
       return;
     }
     var p = e.target.closest("[data-partner]");
