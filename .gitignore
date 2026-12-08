@@ -1,0 +1,10 @@
+# Never commit secrets. Razorpay keys live ONLY in Apps Script → Project Settings → Script Properties.
+.env
+.env.*
+*.key
+secrets.*
+.clasp.json
+.clasprc.json
+node_modules/
+.DS_Store
+Thumbs.db
