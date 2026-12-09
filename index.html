@@ -989,12 +989,13 @@ span.parallax{display:inline-block}
         <h3>your spot</h3>
         <dl>
           <div><dt>Registration ID</dt><dd id="regId">—</dd></div>
+          <div id="regTeamRow" hidden><dt>Team</dt><dd id="regTeam">—</dd></div>
           <div><dt>Name</dt><dd id="regName">—</dd></div>
           <div><dt>Status</dt><dd id="regStatus">Confirmed</dd></div>
           <div><dt>Amount paid</dt><dd id="regPaid">—</dd></div>
           <div><dt>Payment reference</dt><dd id="regPayRef">—</dd></div>
         </dl>
-        <p>We're also emailing these details to the lead participant.</p>
+        <p>We're also emailing these details to every team member.</p>
       </div>
     </div>
   </div>
@@ -1607,6 +1608,7 @@ window.HACKATHON_CONFIG = {
   }
   function showPaid(j) {
     $("#regId").textContent = j.id; $("#regPayRef").textContent = j.paymentId || "—";
+    $("#regTeam").textContent = j.teamNumber ? "#" + j.teamNumber + (j.teamName ? " · " + j.teamName : "") : ""; $("#regTeamRow").hidden = !j.teamNumber;
     $("#regStatus").textContent = j.registrationStatus === "Needs review" ? "Paid · under review" : "Confirmed";
     $("#regPaid").textContent = j.amount ? inr(j.amount) : "—";
     $("#regName").textContent = (cur && cur.name) || "—";

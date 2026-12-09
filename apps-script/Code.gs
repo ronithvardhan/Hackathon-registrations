@@ -24,6 +24,7 @@
  */
 
 /* ============================ CONFIGURATION ============================ */
+const SCRIPT_VERSION = "2026-12-09.3";   // shown on the /exec health check, so you can see which copy is deployed
 const SETTINGS = {
   EVENT_NAME: "Peaklyy's HackFest 2026",
   SHEET_ID: "",                        // empty = the sheet this script is bound to
@@ -31,6 +32,7 @@ const SETTINGS = {
   CHECKOUT_NAME: "Peaklyy",            // business name shown in Razorpay Checkout
   CHECKOUT_DESCRIPTION: "Peaklyy's HackFest 2026 registration",
   SEND_EMAILS: true,                   // acknowledgement + confirmation emails to the lead participant
+  WHATSAPP_CHANNEL: "https://whatsapp.com/channel/0029VbDNpjV84Om8HvHpeT30",   // linked in the confirmation email
   NOTIFY_EMAILS: "",                   // set this in your Apps Script copy only, not on GitHub: organiser alert emails, comma-separated
   REPLY_TO: "core@peaklyy.com",                        // [REPLY-TO EMAIL] e.g. "hackfest@peaklyy.com"
   CONTACT_EMAIL: "core@peaklyy.com",                   // shown in participant emails for help, e.g. "hackfest@peaklyy.com"
@@ -74,7 +76,7 @@ const REG_HEADERS = [
   "Team name", "Mode", "Team size",
   ...[1, 2, 3, 4].flatMap(i => MEMBER_FIELDS.map(f => (i === 1 ? "Lead " : "Member " + i + " ") + f)),
   "Heard from", "Referral code", "Problem interest", "Fee waiver interest", "Consents",
-  "UTM source", "UTM medium", "UTM campaign", "UTM content", "Page", "Updated at", "Notes"
+  "UTM source", "UTM medium", "UTM campaign", "UTM content", "Page", "Updated at", "Notes", "Team number"
 ];
 const PARTNER_HEADERS = ["Enquiry ID", "Received at", "Status", "Interests", "Organisation", "Website", "Contact name", "Designation",
   "Email", "Phone", "City", "Budget", "Message", "Consents", "UTM source", "UTM medium", "UTM campaign", "Page", "Notes"];
@@ -83,7 +85,9 @@ const PARTNER_HEADERS = ["Enquiry ID", "Received at", "Status", "Interests", "Or
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === "status") return json_(withLock_(() => statusFor_(p.id, p.email)));
-  return json_({ ok: true, service: SETTINGS.EVENT_NAME, payments: !!secret_("RAZORPAY_KEY_ID") });
+  // version, mode and dates are public facts (prices and dates are on the website); they let you check which copy is deployed.
+  return json_({ ok: true, service: SETTINGS.EVENT_NAME, version: SCRIPT_VERSION, payments: !!secret_("RAZORPAY_KEY_ID"),
+    mode: liveKeys_() ? "live" : "test", opens: SETTINGS.EARLY_BIRD_START, earlyBirdEnds: SETTINGS.EARLY_BIRD_END });
 }
 
 function doPost(e) {
@@ -260,6 +264,7 @@ function applyPayment_(r, p) {
       r.set("Notes", appendNote_(r.get("Notes"), "Paid after being superseded — check for a duplicate and refund one."));
       notify_("[HackFest] Paid superseded registration " + r.get("Registration ID"), "Payment " + p.id + " arrived for a superseded registration. Check for duplicates and refund if needed.");
     } else {
+      if (!r.get("Team number")) r.set("Team number", nextTeamNo_());   // #1, #2, … in the order teams are confirmed
       confirmEmail_(r, p.id);
       notify_("[HackFest] PAID " + r.get("Registration ID") + " · ₹" + p.amount / 100, r.get("Plan") + " · " + r.get("Lead Name") + " <" + r.get("Lead Email") + ">\nPayment " + p.id + " (" + p.method + ")");
     }
@@ -276,7 +281,8 @@ function applyPayment_(r, p) {
 
 function paidPayload_(r) {
   return { ok: true, id: r.get("Registration ID"), status: "paid", registrationStatus: r.get("Registration status"),
-    paymentId: r.get("Payment transaction ID"), amount: Number(r.get("Amount (INR)")), plan: r.get("Plan") };
+    paymentId: r.get("Payment transaction ID"), amount: Number(r.get("Amount (INR)")), plan: r.get("Plan"),
+    teamNumber: Number(r.get("Team number")) || null, teamName: r.get("Team name") || "" };
 }
 
 function recordFailure_(d) {
@@ -500,12 +506,97 @@ function dropdown_(sh, header, values) {
   sh.getRange(2, c, sh.getMaxRows() - 1, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(values, true).setAllowInvalid(true).build());
 }
 
+/** Next team number. Runs inside the script lock, so two payments can never get the same number. */
+function nextTeamNo_() {
+  const sh = sheet_(REG, REG_HEADERS), head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  const c = head.indexOf("Team number") + 1, n = sh.getLastRow() - 1;
+  const used = c && n > 0 ? sh.getRange(2, c, n, 1).getValues().map(v => Number(v[0]) || 0) : [0];
+  const props = PropertiesService.getScriptProperties();
+  const next = Math.max(Number(props.getProperty("seq_team") || 0), ...used) + 1;
+  props.setProperty("seq_team", String(next));
+  return next;
+}
+
+/** Members of a registration as [{ name, email }], lead first. */
+function members_(r) {
+  return [1, 2, 3, 4].map(i => {
+    const pre = i === 1 ? "Lead " : "Member " + i + " ";
+    return { name: String(r.get(pre + "Name") || ""), email: String(r.get(pre + "Email") || "").trim().toLowerCase() };
+  }).filter(m => m.name && EMAIL_RE.test(m.email));
+}
+
+/** "You're on the list" email: one personal copy to every member, each listing the whole team for check-in. */
 function confirmEmail_(r, paymentId) {
   if (!SETTINGS.SEND_EMAILS) return;
-  safe_(() => mail_(r.get("Lead Email"), SETTINGS.EVENT_NAME + " · you're confirmed! (" + r.get("Registration ID") + ")",
-    "Hi " + first_(r.get("Lead Name")) + ",\n\nYour payment is verified and your registration is CONFIRMED.\n\nRegistration ID: " + r.get("Registration ID") +
-    "\nPayment reference: " + paymentId + "\nPass: " + r.get("Plan") + "\nAmount paid: ₹" + Number(r.get("Amount (INR)")).toLocaleString("en-IN") +
-    (r.get("Team name") ? "\nTeam: " + r.get("Team name") : "") + "\n\nWe'll send the date, venue, schedule and onboarding details to this email.\n\n" + sign_()));
+  const team = members_(r);
+  team.forEach(m => safe_(() => sendConfirmation_(m, team, {
+    teamNo: r.get("Team number"), teamName: r.get("Team name"), regId: r.get("Registration ID"),
+    plan: r.get("Plan"), amount: Number(r.get("Amount (INR)")), paymentId: paymentId
+  })));
+}
+
+function sendConfirmation_(to, team, d) {
+  const h = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const tag = "Team #" + d.teamNo, label = d.teamName ? tag + " · " + d.teamName : tag;
+  const solo = team.length === 1, inr = "₹" + Number(d.amount).toLocaleString("en-IN");
+  const subject = "You're on the list, " + first_(to.name) + "! · " + label + " · " + SETTINGS.EVENT_NAME;
+  const text = [
+    "Hey " + first_(to.name) + ",", "",
+    "You're on the list. Let's meet on the other side!", "",
+    "Your payment is verified and your spot at " + SETTINGS.EVENT_NAME + " is confirmed.", "",
+    tag + (d.teamName ? "\nTeam name: " + d.teamName : ""),
+    (solo ? "Participant: " : "Team members:\n") + team.map(m => (solo ? "" : "  · ") + m.name + " (" + m.email + ")").join("\n"), "",
+    "Only " + (solo ? "the person" : "the members") + " listed here can enter with this pass. Keep this email and bring a photo ID to check-in.", "",
+    "Registration ID: " + d.regId, "Pass: " + d.plan, "Amount paid: " + inr, "Payment reference: " + d.paymentId, "",
+    "Date, venue and the schedule will come to this email. For updates, follow the WhatsApp channel: " + SETTINGS.WHATSAPP_CHANNEL, "",
+    sign_()
+  ].join("\n");
+  const row = (k, v) => '<tr><td style="padding:10px 0;border-bottom:1px solid #d8d6d1;font:13px Courier New,monospace;color:#5e5e5e;width:40%">' + h(k) +
+    '</td><td style="padding:10px 0;border-bottom:1px solid #d8d6d1;font:bold 15px Arial,sans-serif;color:#0e0e0e">' + h(v) + '</td></tr>';
+  const html =
+    '<div style="background:#070707;padding:28px 12px;font-family:Arial,Helvetica,sans-serif">' +
+    '<div style="max-width:560px;margin:0 auto">' +
+    '<p style="margin:0 0 4px;font:13px Courier New,monospace;color:#8b8b8b">' + h(SETTINGS.EVENT_NAME.toLowerCase()) + '</p>' +
+    '<span style="display:inline-block;background:#c8312f;color:#fff;font:13px Courier New,monospace;text-transform:uppercase;padding:6px 10px">Payment verified</span>' +
+    '<h1 style="margin:22px 0 0;font:bold 46px/1 Impact,Haettenschweiler,\'Arial Narrow Bold\',sans-serif;color:#f2f1ee;text-transform:uppercase">Hey ' + h(first_(to.name)) + ',<br>you\'re on the list.</h1>' +
+    '<p style="margin:16px 0 0;font:bold 19px/1.4 Arial,sans-serif;color:#f2f1ee">Let\'s meet on the other side!</p>' +
+    '<p style="margin:8px 0 0;font:15px/1.5 Arial,sans-serif;color:#bdbdbd">Your payment is verified and your spot is confirmed.</p>' +
+    '<div style="background:#eeedea;margin:26px 0 0;padding:22px 22px 18px">' +
+    '<p style="margin:0;font:13px Courier New,monospace;color:#5e5e5e">your team</p>' +
+    '<p style="margin:2px 0 0;font:bold 54px/1 Impact,Haettenschweiler,\'Arial Narrow Bold\',sans-serif;color:#0e0e0e">' + h(tag) + '</p>' +
+    (d.teamName ? '<p style="margin:6px 0 0;font:bold 20px Arial,sans-serif;color:#0e0e0e">' + h(d.teamName) + '</p>' : '') +
+    '<table role="presentation" style="width:100%;border-collapse:collapse;margin-top:14px;border-top:2px solid #0e0e0e">' +
+    team.map((m, i) => row(solo ? "Participant" : i === 0 ? "Team lead" : "Member " + (i + 1), m.name)).join("") +
+    row("Registration ID", d.regId) + row("Pass", d.plan) + row("Amount paid", inr) + row("Payment reference", d.paymentId) +
+    '</table>' +
+    '<p style="margin:14px 0 0;font:14px/1.5 Arial,sans-serif;color:#2e2e2e">Only ' + (solo ? "the person" : "the members") + ' listed above can enter with this pass. Keep this email and bring a photo ID to check-in.</p>' +
+    '</div>' +
+    '<a href="' + h(SETTINGS.WHATSAPP_CHANNEL) + '" style="display:block;margin:22px 0 0;background:#25d366;color:#0e0e0e;text-decoration:none;padding:16px 18px;font:bold 17px Arial,sans-serif">Join the WhatsApp channel for updates &rarr;</a>' +
+    '<p style="margin:22px 0 0;font:14px/1.5 Arial,sans-serif;color:#bdbdbd">Date, venue and the schedule will come to this email.' +
+    (SETTINGS.CONTACT_EMAIL ? ' Questions? <a href="mailto:' + h(SETTINGS.CONTACT_EMAIL) + '" style="color:#f2f1ee">' + h(SETTINGS.CONTACT_EMAIL) + '</a>' : '') + '</p>' +
+    '<p style="margin:18px 0 0;font:13px Courier New,monospace;color:#8b8b8b">— Team Peaklyy · peaklyy.com</p>' +
+    '</div></div>';
+  const o = { name: SETTINGS.EVENT_NAME, htmlBody: html };
+  if (SETTINGS.REPLY_TO) o.replyTo = SETTINGS.REPLY_TO;
+  MailApp.sendEmail(to.email, subject, text, o);
+}
+
+/** Run from the editor to preview the confirmation email: sends a sample to NOTIFY_EMAILS. Changes nothing in the sheet. */
+function sendTestConfirmation() {
+  const to = String(SETTINGS.NOTIFY_EMAILS).split(",")[0].trim();
+  if (!to) throw new Error("Set NOTIFY_EMAILS first.");
+  sendConfirmation_({ name: "Sample Builder", email: to }, [{ name: "Sample Builder", email: to }, { name: "Second Member", email: "member@example.com" }],
+    { teamNo: 1, teamName: "Sample Team", regId: "HF26-0000", plan: "Team of 3 · Early Bird", amount: 699, paymentId: "pay_SAMPLE" });
+}
+
+/** Run from the editor to resend the confirmation for one registration, e.g. resendConfirmation("HF26-0007"). */
+function resendConfirmation(regId) {
+  withLock_(() => {
+    const t = table_(sheet_(REG, REG_HEADERS)), r = t.find("Registration ID", regId);
+    if (!r || r.get("Payment status") !== PS.PAID) throw new Error("No paid registration " + regId);
+    if (!r.get("Team number")) r.set("Team number", nextTeamNo_());
+    confirmEmail_(r, r.get("Payment transaction ID"));
+  });
 }
 function mail_(to, subject, body) { const o = { name: SETTINGS.EVENT_NAME }; if (SETTINGS.REPLY_TO) o.replyTo = SETTINGS.REPLY_TO; MailApp.sendEmail(to, subject, body, o); }
 function notify_(subject, body) { if (SETTINGS.NOTIFY_EMAILS) safe_(() => MailApp.sendEmail(SETTINGS.NOTIFY_EMAILS, subject, body + "\n\n" + ss_().getUrl())); }
