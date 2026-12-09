@@ -31,7 +31,7 @@ const SETTINGS = {
   CHECKOUT_NAME: "Peaklyy",            // business name shown in Razorpay Checkout
   CHECKOUT_DESCRIPTION: "Peaklyy's HackFest 2026 registration",
   SEND_EMAILS: true,                   // acknowledgement + confirmation emails to the lead participant
-  NOTIFY_EMAILS: "nehitnaidu45@gmail.com",                   // [YOUR EMAIL] organiser alerts, comma-separated, e.g. "nehit@peaklyy.com"
+  NOTIFY_EMAILS: "",                   // set this in your Apps Script copy only, not on GitHub: organiser alert emails, comma-separated
   REPLY_TO: "core@peaklyy.com",                        // [REPLY-TO EMAIL] e.g. "hackfest@peaklyy.com"
   CONTACT_EMAIL: "core@peaklyy.com",                   // shown in participant emails for help, e.g. "hackfest@peaklyy.com"
   REGISTRATION_OPEN: true,
