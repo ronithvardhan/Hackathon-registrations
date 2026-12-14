@@ -37,9 +37,9 @@ const SETTINGS = {
   REPLY_TO: "core@peaklyy.com",                        // [REPLY-TO EMAIL] e.g. "hackfest@peaklyy.com"
   CONTACT_EMAIL: "core@peaklyy.com",                   // shown in participant emails for help, e.g. "hackfest@peaklyy.com"
   REGISTRATION_OPEN: true,
-  // Early Bird runs through the end of 13 Dec 2026 (IST). Keep in sync with earlyBird in the website config.
+  // Early Bird runs through the end of 18 Dec 2026 (IST). Keep in sync with earlyBird in the website config.
   EARLY_BIRD_START: "2026-12-09T00:00:00+05:30",   // registrations open (live keys can't register before this)
-  EARLY_BIRD_END:   "2026-12-14T00:00:00+05:30",   // Early Bird prices stop here (the end of 13 Dec)
+  EARLY_BIRD_END:   "2026-12-19T00:00:00+05:30",   // Early Bird prices stop here (the end of 18 Dec)
   MAX_PARTICIPANTS: 0,                 // 0 = no cap; counts PEOPLE in confirmed + pending registrations
   PENDING_HOLD_HOURS: 48,              // unpaid registrations older than this stop holding seats and stop reconciling
   RECONCILE_DAYS: 7                    // how far back the reconciliation job looks
