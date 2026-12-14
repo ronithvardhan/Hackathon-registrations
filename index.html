@@ -203,6 +203,9 @@ img{max-width:100%;display:block}
 .plan.featured .plan-price small,.plan.featured .plan-meta{color:#bdbdbd}
 .plan.featured .badge{border-color:var(--cream);color:var(--cream)}
 .plan.featured .btn-primary{background:var(--cream);color:var(--ink);border-color:var(--cream)}
+.spot-strip{margin-top:26px;padding:28px 26px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 32px}
+.spot-strip h3{font:400 clamp(30px,3.4vw,42px)/1 var(--display);text-transform:lowercase}
+.spot-strip p{color:var(--ink2);margin-top:8px}
 .reg-note{margin-top:26px;font:400 15px/1.5 var(--type);color:#cfcfcf;display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border:2px dashed #555}
 .reg-note[hidden]{display:none}
 .reg-note code{font-family:var(--type);color:#fff}
@@ -531,7 +534,7 @@ span.parallax{display:inline-block}
   </div>
 </header>
 <div class="drawer" id="drawer">
-  <a href="#about">About</a><a href="#tracks">Challenge</a><a href="#format">Format</a><a href="#register">Registration</a><a href="#prizes">Prizes</a><a href="#launch">Build-to-Launch</a><a href="#criteria">Judging</a><a href="#faq">FAQ</a>
+  <a href="#about">About</a><a href="#tracks">Challenge</a><a href="#format">Format</a><a href="#register">Registration</a><a href="/spot-registration" data-track="spot_registration_click" data-loc="mobile_menu">Spot registration</a><a href="#prizes">Prizes</a><a href="#launch">Build-to-Launch</a><a href="#criteria">Judging</a><a href="#faq">FAQ</a>
   <a class="btn btn-primary" data-register data-track="register_click" data-loc="mobile_menu" href="#register">Register Now</a>
 </div>
 
@@ -561,6 +564,7 @@ span.parallax{display:inline-block}
             <a class="btn btn-primary" data-register data-track="register_click" data-loc="hero" href="#register">Register Now
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
             <a class="btn btn-ghost" href="#tracks" data-track="explore_challenges_click" data-loc="hero">Explore the Challenge</a>
+            <a class="btn btn-ghost" href="/spot-registration" data-track="spot_registration_click" data-loc="hero">Spot Registration</a>
           </div>
           <p class="hero-aud">For students, developers, designers and aspiring founders. Solo or teams of up to 4.</p>
         </div>
@@ -699,6 +703,12 @@ span.parallax{display:inline-block}
         <p class="plan-meta" id="t4Meta">Lowest per-person price, about ₹275 each.</p>
         <a class="btn btn-primary" data-register data-track="register_click" data-loc="pricing" data-plan="team_4" href="#register">Register a team of 4</a>
       </div>
+    </div>
+
+    <div class="paper spot-strip tear0">
+      <div><h3>Are we at your college today?</h3><p>Use spot registration with the access code from your Peaklyy representative.</p></div>
+      <a class="btn btn-primary" href="/spot-registration" data-track="spot_registration_click" data-loc="pricing">Spot Registration
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </div>
 
     <p class="reg-note" id="regNote" hidden>
