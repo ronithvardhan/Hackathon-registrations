@@ -6,7 +6,8 @@
  * SECRETS ARE NOT IN THIS FILE. Put them in Project Settings → Script Properties:
  *   RAZORPAY_KEY_ID       rzp_test_xxx (testing) or rzp_live_xxx (live)      ← from Razorpay Dashboard → API Keys
  *   RAZORPAY_KEY_SECRET   the matching secret                                 ← NEVER put this in the website
- *   WEBHOOK_TOKEN         any long random string you make up (used in the webhook URL)
+ *   WEBHOOK_TOKEN         any long random string you make up (shared with the website's webhook function)
+ *   SPOT_CODE_SECRET      created automatically by setup(). Never change or delete it: every spot access code depends on it
  *
  * Payment flow (nothing is "Confirmed" until Razorpay says the money is captured):
  *   1. action=register → validate, price from PRICE_TABLE (server-side), save row as "Pending payment",
@@ -24,7 +25,7 @@
  */
 
 /* ============================ CONFIGURATION ============================ */
-const SCRIPT_VERSION = "2026-12-09.3";   // shown on the /exec health check, so you can see which copy is deployed
+const SCRIPT_VERSION = "2026-12-15.1";   // shown on the /exec health check, so you can see which copy is deployed
 const SETTINGS = {
   EVENT_NAME: "Peaklyy's HackFest 2026",
   SHEET_ID: "",                        // empty = the sheet this script is bound to
@@ -54,6 +55,17 @@ const PRICE_TABLE = {
 };
 const PLAN_GROUP = { early_bird: "solo", regular: "solo", solo: "solo", team_3: "team_3", team_4: "team_4" };
 
+// Spot registration (college visits): a flat fee per person, unlocked only by a valid access code. See SPOT REGISTRATION below.
+const SPOT = {
+  FEE: 180,                            // ₹ per person
+  MAX_TEAM: 4,
+  LABEL: "Spot Registration",          // first part of the "Plan" column for spot rows
+  TYPE: "SPOT",                        // "Registration type" column
+  EXPIRES_AT: "23:59:00",              // IST, on the code's activation date
+  DEVICE_FAILS: 10,                    // wrong codes allowed per device in 10 minutes
+  GLOBAL_FAILS: 200                    // wrong codes allowed per minute from everyone together
+};
+
 /** Price for a plan right now: { group, size, phase, label, amountInr }. Null for an unknown plan. */
 function priceFor_(planKey, when) {
   const g = PLAN_GROUP[planKey]; if (!g) return null;
@@ -63,7 +75,7 @@ function priceFor_(planKey, when) {
   return { group: g, size: row.size, phase: phase, label: row.label + " · " + (phase === "earlyBird" ? "Early Bird" : "Regular"), amountInr: row[phase] };
 }
 function groupOfLabel_(label) { const pre = String(label).split(" · ")[0]; return Object.keys(PRICE_TABLE).find(k => PRICE_TABLE[k].label === pre) || ""; }
-function clientPlanKey_(label) { const g = groupOfLabel_(label); return g === "solo" ? (/Early Bird/.test(label) ? "early_bird" : "regular") : g; }
+function clientPlanKey_(label) { if (String(label).indexOf(SPOT.LABEL) === 0) return "spot"; const g = groupOfLabel_(label); return g === "solo" ? (/Early Bird/.test(label) ? "early_bird" : "regular") : g; }
 function liveKeys_() { return secret_("RAZORPAY_KEY_ID").indexOf("rzp_live_") === 0; }
 
 const REG = "Registrations", PARTNERS = "Partners";
@@ -76,7 +88,8 @@ const REG_HEADERS = [
   "Team name", "Mode", "Team size",
   ...[1, 2, 3, 4].flatMap(i => MEMBER_FIELDS.map(f => (i === 1 ? "Lead " : "Member " + i + " ") + f)),
   "Heard from", "Referral code", "Problem interest", "Fee waiver interest", "Consents",
-  "UTM source", "UTM medium", "UTM campaign", "UTM content", "Page", "Updated at", "Notes", "Team number"
+  "UTM source", "UTM medium", "UTM campaign", "UTM content", "Page", "Updated at", "Notes", "Team number",
+  "Registration type", "Fee per person (INR)", "Access code ID", "Representative name", "Visit college"
 ];
 const PARTNER_HEADERS = ["Enquiry ID", "Received at", "Status", "Interests", "Organisation", "Website", "Contact name", "Designation",
   "Email", "Phone", "City", "Budget", "Message", "Consents", "UTM source", "UTM medium", "UTM campaign", "Page", "Notes"];
@@ -100,6 +113,8 @@ function doPost(e) {
   try {
     switch (d.action || d.type) {
       case "register": case "registration": return json_(withLock_(() => register_(d)));
+      case "spot_verify": return json_(spotVerify_(d));                     // read-only, so no lock: a whole classroom can do this at once
+      case "spot_register": return json_(withLock_(() => spotRegister_(d)));
       case "verify": return json_(withLock_(() => verify_(d)));
       case "payment_failed": return json_(withLock_(() => recordFailure_(d)));
       case "status": return json_(withLock_(() => statusFor_(d.id, d.email)));
@@ -113,13 +128,14 @@ function doPost(e) {
 }
 
 /* ============================ REGISTRATION ============================ */
-function register_(d) {
+/** spot is null for normal registrations. spotRegister_ passes the access code it has just validated; nothing the browser sends can set it. */
+function register_(d, spot) {
   if (!SETTINGS.REGISTRATION_OPEN) return { ok: false, error: "Registrations are closed right now." };
   if (!secret_("RAZORPAY_KEY_ID") || !secret_("RAZORPAY_KEY_SECRET")) return { ok: false, error: "Payments aren't set up yet. Please try again soon." };
-  const plan = priceFor_(d.plan);
+  const plan = spot ? spotPlan_(Array.isArray(d.members) ? d.members.length : 0) : priceFor_(d.plan);
   if (!plan) return { ok: false, error: "Please choose a valid pass." };
   const opens = Date.parse(SETTINGS.EARLY_BIRD_START);
-  if (liveKeys_() && !isNaN(opens) && Date.now() < opens) return { ok: false, error: "Registrations open on " + fmt_(new Date(opens)) + " IST. See you then!" };
+  if (!spot && liveKeys_() && !isNaN(opens) && Date.now() < opens) return { ok: false, error: "Registrations open on " + fmt_(new Date(opens)) + " IST. See you then!" };
   if (["offline", "remote"].indexOf(d.mode) < 0) return { ok: false, error: "Please choose offline or remote participation." };
   const members = Array.isArray(d.members) ? d.members : [];
   if (members.length !== plan.size) return { ok: false, error: "The number of members doesn't match the pass you chose." };
@@ -156,7 +172,8 @@ function register_(d) {
       const res = reconcileRow_(t, r);
       if (res === "paid") return { ok: false, error: clash.email + " is already registered and paid (" + r.get("Registration ID") + ")." };
       const sameLead = String(r.get("Lead Email")).toLowerCase() === lead.email;
-      if (sameLead && groupOfLabel_(r.get("Plan")) === plan.group && now - new Date(r.get("Registered at")) < holdMs) {
+      const samePass = spot ? spotSameDetails_(r, spot, members, teamName) : groupOfLabel_(r.get("Plan")) === plan.group;
+      if (sameLead && samePass && now - new Date(r.get("Registered at")) < holdMs) {
         return resumePayload_(t, r);                                          // safe retry: same order, no duplicate
       }
       if (sameLead) { r.set("Registration status", RS.SUPERSEDED); r.set("Notes", appendNote_(r.get("Notes"), "Superseded by a new registration " + fmt_(now))); r.set("Updated at", now); continue; }
@@ -169,7 +186,7 @@ function register_(d) {
     return { ok: false, error: "Sorry, all seats are taken right now. Email us to join the waitlist." };
   }
 
-  const id = nextId_("HF26-", sh);
+  const id = nextId_(spot ? "HF26-S" : "HF26-", sh);
   const u = d.utm || {};
   const rec = {
     "Registration ID": id, "Registered at": now, "Registration status": RS.PENDING, "Payment status": PS.CREATED,
@@ -178,8 +195,10 @@ function register_(d) {
     "Heard from": clean_(d.heardFrom, 40), "Referral code": clean_(d.referralCode, 40), "Problem interest": clean_(d.interest, 400),
     "Fee waiver interest": d.waiverInterest ? "Yes" : "No", "Consents": "Terms ✓ · Privacy ✓ · Payment note ✓",
     "UTM source": clean_(u.utm_source, 80), "UTM medium": clean_(u.utm_medium, 80), "UTM campaign": clean_(u.utm_campaign, 80),
-    "UTM content": clean_(u.utm_content || u.ref, 80), "Page": clean_(d.page, 200), "Updated at": now
+    "UTM content": clean_(u.utm_content || u.ref, 80), "Page": clean_(d.page, 200), "Updated at": now,
+    "Registration type": spot ? SPOT.TYPE : plan.phase === "earlyBird" ? "EARLY BIRD" : "REGULAR"
   };
+  if (spot) Object.assign(rec, { "Fee per person (INR)": SPOT.FEE, "Access code ID": spot.id, "Representative name": spot.rep, "Visit college": spot.college });
   members.forEach((m, i) => {
     const pre = i === 0 ? "Lead " : "Member " + (i + 1) + " ";
     [["Name", m.name], ["Email", m.email], ["Phone", m.phone], ["College", m.college], ["Year", m.year], ["Skill", m.skill], ["City", m.city], ["Link", m.link]]
@@ -190,7 +209,7 @@ function register_(d) {
   let order;
   try {
     order = rzp_("post", "/orders", { amount: plan.amountInr * 100, currency: SETTINGS.CURRENCY, receipt: id,
-      notes: { registration_id: id, plan: d.plan, phase: plan.phase, lead_email: lead.email } });
+      notes: { registration_id: id, plan: spot ? "spot" : d.plan, phase: plan.phase, lead_email: lead.email } });
   } catch (err) {
     r.set("Last payment error", "Order creation failed: " + String(err.message).slice(0, 180)); r.set("Updated at", new Date());
     const e = new Error(err.message); e.userMessage = "We saved your details (" + id + ") but couldn't start the payment. Please try again in a minute."; throw e;
@@ -198,6 +217,7 @@ function register_(d) {
   if (order.amount !== plan.amountInr * 100 || order.currency !== SETTINGS.CURRENCY) throw new Error("Order amount mismatch");
   r.set("Razorpay order ID", order.id);
   if (idem) cache.put("idem_" + idem, id, 21600);
+  if (spot) return resumePayload_(t, r);                                     // no "please pay" or organiser email: students pay on the spot, and visits would use up the daily email limit
   if (SETTINGS.SEND_EMAILS) safe_(() => mail_(lead.email, SETTINGS.EVENT_NAME + " · complete your payment (" + id + ")",
     "Hi " + first_(lead.name) + ",\n\nWe've saved your registration for " + SETTINGS.EVENT_NAME + ".\n\nReference: " + id + "\nPass: " + plan.label +
     "\nAmount: ₹" + plan.amountInr.toLocaleString("en-IN") + "\n\nYour seat is NOT confirmed until your payment is completed and verified. " +
@@ -212,12 +232,13 @@ function resumePayload_(t, r) {
   const planKey = clientPlanKey_(r.get("Plan")), amount = Number(r.get("Amount (INR)"));
   if (r.get("Payment status") === PS.PAID) return { ok: true, id: r.get("Registration ID"), status: "paid", paymentId: r.get("Payment transaction ID"), amount: amount };
   if (!r.get("Razorpay order ID")) {
+    if (isSpot_(r) && !spotUsable_(r.get("Access code ID"))) return { ok: false, error: "The access code for this registration is no longer active, so a new payment can't be started." };
     const order = rzp_("post", "/orders", { amount: amount * 100, currency: SETTINGS.CURRENCY, receipt: r.get("Registration ID"), notes: { registration_id: r.get("Registration ID"), plan: planKey } });
     r.set("Razorpay order ID", order.id);
   }
   return {
     ok: true, id: r.get("Registration ID"), status: "pending", plan: planKey, planLabel: r.get("Plan"),
-    phase: /Early Bird/.test(r.get("Plan")) ? "earlyBird" : "regular", amount: amount, amountPaise: amount * 100, currency: SETTINGS.CURRENCY, orderId: r.get("Razorpay order ID"),
+    phase: isSpot_(r) ? "spot" : /Early Bird/.test(r.get("Plan")) ? "earlyBird" : "regular", amount: amount, amountPaise: amount * 100, currency: SETTINGS.CURRENCY, orderId: r.get("Razorpay order ID"),
     keyId: secret_("RAZORPAY_KEY_ID"), checkout: { name: SETTINGS.CHECKOUT_NAME, description: SETTINGS.CHECKOUT_DESCRIPTION },
     prefill: { name: r.get("Lead Name"), email: r.get("Lead Email"), contact: String(r.get("Lead Phone")).replace(/^'/, "") }
   };
@@ -229,7 +250,7 @@ function verify_(d) {
   const r = t.find("Registration ID", clean_(d.id, 20));
   if (!r) return { ok: false, error: "We couldn't find that registration." };
   const orderId = clean_(d.razorpay_order_id, 40), paymentId = clean_(d.razorpay_payment_id, 40), sig = clean_(d.razorpay_signature, 128);
-  if (r.get("Payment status") === PS.PAID) return paidPayload_(r);
+  if (r.get("Payment status") === PS.PAID && orderId && orderId === r.get("Razorpay order ID")) return paidPayload_(r);   // a repeated confirmation changes nothing
   if (!orderId || orderId !== r.get("Razorpay order ID")) return { ok: false, error: "This payment doesn't belong to this registration." };
   if (!paymentId || !sig || !safeEqual_(hmacHex_(orderId + "|" + paymentId, secret_("RAZORPAY_KEY_SECRET")), sig)) {
     r.set("Last payment error", "Signature check failed " + fmt_(new Date())); r.set("Updated at", new Date());
@@ -265,8 +286,9 @@ function applyPayment_(r, p) {
       notify_("[HackFest] Paid superseded registration " + r.get("Registration ID"), "Payment " + p.id + " arrived for a superseded registration. Check for duplicates and refund if needed.");
     } else {
       if (!r.get("Team number")) r.set("Team number", nextTeamNo_());   // #1, #2, … in the order teams are confirmed
-      confirmEmail_(r, p.id);
-      notify_("[HackFest] PAID " + r.get("Registration ID") + " · ₹" + p.amount / 100, r.get("Plan") + " · " + r.get("Lead Name") + " <" + r.get("Lead Email") + ">\nPayment " + p.id + " (" + p.method + ")");
+      if (isSpot_(r)) spotConfirmEmail_(r, p.id);
+      else confirmEmail_(r, p.id);
+      if (!isSpot_(r)) notify_("[HackFest] PAID " + r.get("Registration ID") + " · ₹" + p.amount / 100, r.get("Plan") + " · " + r.get("Lead Name") + " <" + r.get("Lead Email") + ">\nPayment " + p.id + " (" + p.method + ")");
     }
     return "paid";
   }
@@ -345,9 +367,9 @@ function reconcileRow_(t, r) {
   return applyPayment_(r, best);
 }
 
-/** Razorpay webhook → <web app URL>?action=webhook&token=WEBHOOK_TOKEN. Body is never trusted: only used to know which order to re-check via the API. */
+/** Razorpay webhook → the website's /api/razorpay-webhook (checks Razorpay's signature) → <web app URL>?action=webhook&token=WEBHOOK_TOKEN. Body is never trusted: only used to know which order to re-check via the API. */
 function handleWebhook_(p, e) {
-  if (!secret_("WEBHOOK_TOKEN") || p.token !== secret_("WEBHOOK_TOKEN")) return { ok: false };
+  if (!secret_("WEBHOOK_TOKEN") || !safeEqual_(p.token, secret_("WEBHOOK_TOKEN"))) return { ok: false };
   let orderId = "";
   try {
     const b = JSON.parse(e.postData.contents);
@@ -355,12 +377,203 @@ function handleWebhook_(p, e) {
     orderId = pe && (pe.order_id || pe.id) || "";
   } catch (err) { return { ok: true }; }
   if (!/^order_[A-Za-z0-9]+$/.test(orderId)) return { ok: true };
-  withLock_(() => {
+  return withLock_(() => {                                                   // ok: false when the sheet is busy, so the sender knows to retry
     const t = table_(sheet_(REG, REG_HEADERS));
     const r = t.find("Razorpay order ID", orderId);
     if (r && r.get("Payment status") !== PS.PAID) reconcileRow_(t, r);
+    return { ok: true };
   });
-  return { ok: true };
+}
+
+/* ============================ SPOT REGISTRATION ============================ */
+/* One access code = one college visit, one day, any number of registrations.
+ * The sheet never holds the code itself, only a keyed hash of it and a random nonce. The code is HMAC(SPOT_CODE_SECRET, nonce),
+ * so it can't be guessed from the sheet, but the dashboard can work it out again to show and copy it. */
+const CODES = "Spot Codes";
+const CS = { ACTIVE: "Active", INACTIVE: "Inactive", REVOKED: "Revoked" };
+const CODE_HEADERS = ["Access code ID", "College name", "Representative name", "Activation date", "Status", "Created at", "Updated at", "Code hash", "Code nonce"];
+const CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";                       // 32 characters, without the look-alikes 0/O and 1/I
+
+/** "phf 7k2m-9qxt" → "PHF7K2M9QXT". Empty if it can't be a code. */
+function spotNormalize_(code) {
+  let c = String(code == null ? "" : code).slice(0, 40).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (c.length === 8) c = "PHF" + c;
+  return new RegExp("^PHF[" + CODE_CHARS + "]{8}$").test(c) ? c : "";
+}
+function spotSecret_(create) {
+  const s = secret_("SPOT_CODE_SECRET");
+  if (s || !create) return s;
+  const fresh = [1, 2, 3].map(() => Utilities.getUuid().replace(/-/g, "")).join("");
+  PropertiesService.getScriptProperties().setProperty("SPOT_CODE_SECRET", fresh);
+  return fresh;
+}
+function spotCodeFrom_(nonce) {
+  const b = Utilities.computeHmacSha256Signature("code|" + nonce, spotSecret_());
+  const c = b.slice(0, 8).map(x => CODE_CHARS[x & 31]).join("");
+  return "PHF-" + c.slice(0, 4) + "-" + c.slice(4);
+}
+function spotHash_(normalized) { return "h:" + hmacHex_("lookup|" + normalized, spotSecret_()); }
+
+/** All codes, read without creating the tab. Dates come back as "yyyy-MM-dd" even if someone retyped the cell by hand. */
+function spotCodes_() {
+  const ss = ss_(), sh = ss.getSheetByName(CODES);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return table_(sh).rows().filter(r => r.get("Access code ID")).map(r => {
+    const raw = r.get("Activation date");
+    const date = raw instanceof Date ? Utilities.formatDate(raw, ss.getSpreadsheetTimeZone(), "yyyy-MM-dd") : String(raw).trim();
+    return { row: r, id: String(r.get("Access code ID")), college: String(r.get("College name")), rep: String(r.get("Representative name")), date: date,
+      status: spotStatus_(r.get("Status"), date), hash: String(r.get("Code hash")), nonce: String(r.get("Code nonce")) };
+  });
+}
+
+/** What the code is right now, on the server's clock in IST. Anything unexpected in the Status cell counts as switched off. */
+function spotStatus_(cell, date, when) {
+  const s = String(cell).trim().toLowerCase(), now = (when || new Date()).getTime();
+  if (s === "revoked") return "Revoked";
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(date + "T00:00:00+05:30") : NaN, to = Date.parse(date + "T" + SPOT.EXPIRES_AT + "+05:30");
+  if (isNaN(from) || isNaN(to)) return "Inactive";
+  if (now >= to) return "Expired";
+  if (s !== "active") return "Inactive";
+  return now < from ? "Scheduled" : "Active";
+}
+function spotUsable_(id) { return spotCodes_().some(c => c.id === String(id) && c.status === "Active"); }
+
+/** The only way in: checks a code and returns { ok: true, code } or { ok: false, error }. Used on step 1 and again when the form is submitted. */
+function spotAccess_(d) {
+  const cache = CacheService.getScriptCache();
+  const dev = "spot_d_" + (clean_(d.device, 40).replace(/[^\w-]/g, "") || "none"), all = "spot_g_" + Math.floor(Date.now() / 60000);
+  // Apps Script can't see the visitor's IP. The per-device count stops casual guessing; the overall count can't be dodged by faking devices.
+  if ((Number(cache.get(dev)) || 0) >= SPOT.DEVICE_FAILS) return { ok: false, code: "rate_limited", error: "Too many wrong codes. Please wait 10 minutes, or ask your representative for help." };
+  if ((Number(cache.get(all)) || 0) >= SPOT.GLOBAL_FAILS) return { ok: false, code: "rate_limited", error: "Too many attempts right now. Please try again in a minute." };
+  const norm = spotNormalize_(d.accessCode), hash = norm && spotSecret_() ? spotHash_(norm) : "";
+  const found = hash ? spotCodes_().find(c => safeEqual_(c.hash, hash)) : null;
+  if (!found) {
+    cache.put(dev, String((Number(cache.get(dev)) || 0) + 1), 600);
+    cache.put(all, String((Number(cache.get(all)) || 0) + 1), 120);
+    return { ok: false, code: "invalid", error: "That access code isn't right. Check it with your college representative and try again." };
+  }
+  if (found.status === "Expired") return { ok: false, code: "expired", error: "This registration access code has expired." };
+  if (found.status === "Scheduled") return { ok: false, code: "scheduled", error: "This access code isn't active yet. It works on " + spotDay_(found.date) + "." };
+  if (found.status !== "Active") return { ok: false, code: "revoked", error: "This access code is no longer active." };
+  return { ok: true, access: found };
+}
+function spotDay_(date) { return Utilities.formatDate(new Date(date + "T12:00:00+05:30"), "Asia/Kolkata", "d MMM yyyy"); }
+
+function spotVerify_(d) {
+  const a = spotAccess_(d);
+  if (!a.ok) return a;
+  return { ok: true, college: a.access.college, fee: SPOT.FEE, maxTeam: SPOT.MAX_TEAM };
+}
+function spotRegister_(d) {
+  const a = spotAccess_(d);                                                    // checked again here: the code may have been revoked since step 1
+  return a.ok ? register_(d, a.access) : a;
+}
+function spotPlan_(size) {
+  if (!(size >= 1 && size <= SPOT.MAX_TEAM)) return null;
+  return { group: "spot", size: size, phase: "spot", label: SPOT.LABEL + " · " + (size === 1 ? "Individual" : "Team of " + size), amountInr: SPOT.FEE * size };
+}
+function isSpot_(r) { return r.get("Registration type") === SPOT.TYPE; }
+/** A retry reuses the unpaid registration only if nothing was changed on the form; otherwise corrected details would be lost. */
+function spotSameDetails_(r, spot, members, teamName) {
+  if (!isSpot_(r) || r.get("Access code ID") !== spot.id || Number(r.get("Team size")) !== members.length) return false;
+  if (members.length > 1 && String(r.get("Team name")).replace(/^'/, "") !== teamName) return false;
+  return members.every((m, i) => MEMBER_FIELDS.every(f =>
+    String(r.get((i === 0 ? "Lead " : "Member " + (i + 1) + " ") + f)).replace(/^'/, "") === String(m[f.toLowerCase()]).replace(/^'/, "")));
+}
+/** Confirmation to every member. If today's Gmail limit is used up, that is written in Notes so it can be resent with resendConfirmation(). */
+function spotConfirmEmail_(r, paymentId) {
+  const left = safe_(() => MailApp.getRemainingDailyQuota());
+  if (SETTINGS.SEND_EMAILS && left !== undefined && left < members_(r).length) { r.set("Notes", appendNote_(r.get("Notes"), "Confirmation email NOT sent: daily email limit reached " + fmt_(new Date()))); return; }
+  confirmEmail_(r, paymentId);
+}
+
+/* ---------- dashboard, opened from the Sheet's "HackFest" menu ----------
+ * Only people who can edit the Sheet can open it. The public web app never serves HTML or routes to these functions,
+ * and each one also refuses to run when there is no open Sheet (which is always the case for a web request). */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu("HackFest").addItem("Spot registration", "openSpotAdmin").addToUi();
+}
+function openSpotAdmin() {
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutputFromFile("SpotAdmin").setWidth(1180).setHeight(760), "Spot registration");
+}
+function spotAdminOnly_() { try { SpreadsheetApp.getUi(); } catch (err) { throw new Error("Open this from the Google Sheet."); } }
+function spotAdminResult_(res) { if (res && res.ok === false) throw new Error(res.error); return res; }
+
+/** Everything the dashboard shows. Plain strings and numbers only: Apps Script can't send Dates to a dialog. */
+function spotAdminData() {
+  spotAdminOnly_();
+  const regs = spotRegs_(), codes = spotCodes_();
+  const blank = () => ({ registrations: 0, students: 0, paid: 0, pending: 0, review: 0, revenue: 0 });
+  const add = (s, r) => {
+    s.registrations++;
+    if (r.state === "paid") { s.paid++; s.students += r.size; s.revenue += r.amount; } else if (r.state === "review") s.review++; else s.pending++;
+    return s;
+  };
+  const by = key => {
+    const m = new Map();
+    regs.forEach(r => { const k = String(r[key]).trim() || "—", id = k.toLowerCase(); if (!m.has(id)) m.set(id, Object.assign({ name: k }, blank())); add(m.get(id), r); });
+    return Array.from(m.values()).sort((a, b) => b.revenue - a.revenue || b.registrations - a.registrations);
+  };
+  const count = s => codes.filter(c => c.status === s).length;
+  return {
+    today: Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd"), fee: SPOT.FEE, mode: liveKeys_() ? "live" : "test",
+    totals: Object.assign(regs.reduce(add, blank()), { codes: codes.length, active: count("Active"), scheduled: count("Scheduled"), inactive: count("Inactive"), expired: count("Expired"), revoked: count("Revoked") }),
+    codes: codes.map(c => {
+      const code = c.nonce && spotSecret_() ? spotCodeFrom_(c.nonce) : "";
+      const good = code && spotHash_(spotNormalize_(code)) === c.hash;        // false only if SPOT_CODE_SECRET was changed
+      return Object.assign({ id: c.id, code: good ? code : "", college: c.college, rep: c.rep, date: c.date, day: /^\d{4}-\d{2}-\d{2}$/.test(c.date) ? spotDay_(c.date) : c.date, status: c.status },
+        regs.filter(r => r.codeId === c.id).reduce(add, blank()));
+    }).reverse(),
+    colleges: by("college"), reps: by("rep")
+  };
+}
+/** Spot rows that still count: replaced, cancelled and refunded ones are left out. */
+function spotRegs_() {
+  const sh = ss_().getSheetByName(REG);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return table_(sh).rows().filter(r => isSpot_(r) && [RS.SUPERSEDED, RS.CANCELLED].indexOf(r.get("Registration status")) < 0 && r.get("Payment status") !== PS.REFUNDED).map(r => ({
+    id: String(r.get("Registration ID")), codeId: String(r.get("Access code ID")), college: r.get("Visit college"), rep: r.get("Representative name"),
+    size: Number(r.get("Team size")) || 0, amount: Number(r.get("Amount (INR)")) || 0,
+    state: r.get("Registration status") === RS.CONFIRMED && r.get("Payment status") === PS.PAID ? "paid" : r.get("Registration status") === RS.REVIEW ? "review" : "pending", row: r
+  }));
+}
+function spotAdminRecords(codeId) {
+  spotAdminOnly_();
+  const txt = v => String(v == null ? "" : v).replace(/^'/, "");
+  return spotRegs_().filter(r => r.codeId === String(codeId)).reverse().map(r => ({
+    id: r.id, at: r.row.get("Registered at") instanceof Date ? fmt_(r.row.get("Registered at")) : txt(r.row.get("Registered at")), state: r.state,
+    name: txt(r.row.get("Lead Name")), email: txt(r.row.get("Lead Email")), phone: txt(r.row.get("Lead Phone")), college: txt(r.row.get("Lead College")),
+    team: txt(r.row.get("Team name")), members: members_(r.row).slice(1).map(m => txt(m.name)), amount: r.amount,
+    paymentStatus: txt(r.row.get("Payment status")), paymentId: txt(r.row.get("Payment transaction ID")), error: txt(r.row.get("Last payment error"))
+  }));
+}
+function spotAdminCreate(f) {
+  spotAdminOnly_();
+  const college = clean_(f && f.college, 120), rep = clean_(f && f.rep, 80), date = clean_(f && f.date, 10);
+  if (!college || !rep) throw new Error("Add the college and the representative's name.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date + "T00:00:00+05:30"))) throw new Error("Choose an activation date.");
+  if (spotStatus_(CS.ACTIVE, date) === "Expired") throw new Error("That date is already over. Choose today or a later date.");
+  return spotAdminResult_(withLock_(() => {
+    spotSecret_(true);
+    const sh = sheet_(CODES, CODE_HEADERS), t = table_(sh), used = {};
+    t.rows().forEach(r => { used[String(r.get("Code hash"))] = true; });
+    let nonce, code, hash;
+    do { nonce = "n" + Utilities.getUuid().replace(/-/g, ""); code = spotCodeFrom_(nonce); hash = spotHash_(spotNormalize_(code)); } while (used[hash]);
+    const now = new Date(), id = nextId_("SPC-", sh);
+    t.append({ "Access code ID": id, "College name": college, "Representative name": rep, "Activation date": "'" + date, "Status": CS.ACTIVE, "Created at": now, "Updated at": now, "Code hash": hash, "Code nonce": nonce });
+    return { id: id, code: code };
+  }));
+}
+function spotAdminSetStatus(id, status) {
+  spotAdminOnly_();
+  if (Object.values(CS).indexOf(status) < 0) throw new Error("Unknown status.");
+  return spotAdminResult_(withLock_(() => {
+    const c = spotCodes_().find(x => x.id === String(id));
+    if (!c) throw new Error("That code no longer exists.");
+    if (c.status === "Revoked") throw new Error("This code was revoked. Revoking is permanent, so create a new code instead.");
+    c.row.set("Status", status); c.row.set("Updated at", new Date());
+    return { id: c.id, status: status };
+  }));
 }
 
 /* ============================ PARTNERS ============================ */
@@ -391,8 +604,12 @@ function setup() {
   const reg = sheet_(REG, REG_HEADERS), par = sheet_(PARTNERS, PARTNER_HEADERS);
   dropdown_(reg, "Registration status", Object.values(RS));
   dropdown_(reg, "Payment status", Object.values(PS));
+  const codes = sheet_(CODES, CODE_HEADERS);
+  dropdown_(codes, "Status", Object.values(CS));
+  codes.hideColumns(CODE_HEADERS.indexOf("Code hash") + 1, 2);
+  withLock_(() => spotSecret_(true));
   dropdown_(par, "Status", ["New", "Contacted", "Meeting scheduled", "Negotiation", "Verbal yes", "Signed / confirmed", "Declined"]);
-  [reg, par].forEach(sh => { sh.setFrozenRows(1); sh.setFrozenColumns(1); });
+  [reg, par, codes].forEach(sh => { sh.setFrozenRows(1); sh.setFrozenColumns(1); });
   ScriptApp.getProjectTriggers().filter(tr => tr.getHandlerFunction() === "reconcilePending").forEach(tr => ScriptApp.deleteTrigger(tr));
   ScriptApp.newTrigger("reconcilePending").timeBased().everyMinutes(10).create();
   let msg = "Sheets ready. Reconciliation runs every 10 minutes.";
@@ -443,7 +660,7 @@ function secret_(k) { return PropertiesService.getScriptProperties().getProperty
 
 function withLock_(fn) {
   const lock = LockService.getScriptLock();
-  try { lock.waitLock(25000); } catch (err) { return { ok: false, error: "We're receiving a lot of registrations right now. Please try again in a minute." }; }
+  try { lock.waitLock(25000); } catch (err) { return { ok: false, busy: true, error: "We're receiving a lot of registrations right now. Please try again in a minute." }; }
   try { return fn(); } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }   // write to the sheet before the next person reads it
 }
 
@@ -455,7 +672,9 @@ function sheet_(name, headers) {
   const have = last ? sh.getRange(1, 1, 1, last).getValues()[0].map(String) : [];
   const missing = headers.filter(h => have.indexOf(h) < 0);
   if (missing.length) {                                                       // new tab, or an older sheet: add missing columns at the end
-    sh.getRange(1, have.filter(String).length + 1, 1, missing.length).setValues([missing]);
+    const need = last + missing.length, max = sh.getMaxColumns();
+    if (max < need) sh.insertColumnsAfter(max, need - max);
+    sh.getRange(1, last + 1, 1, missing.length).setValues([missing]);          // after the last used column, so nothing existing is overwritten
     sh.getRange(1, 1, 1, sh.getLastColumn()).setFontWeight("bold").setBackground("#0E0E0E").setFontColor("#F2F1EE").setWrap(true);
   }
   return sh;

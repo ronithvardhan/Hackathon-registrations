@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base target="_blank">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Spot registration dashboard. Opens from the Google Sheet: HackFest menu → Spot registration. */
+:root{--ink:#0E0E0E;--ink2:#3a3a3a;--ink3:#666;--rule:#d5d3cd;--paper:#F2F1EE;--white:#fbfaf8;--red:#C8312F;--green:#1a7a43;--display:"Anton",Impact,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;padding:4px 20px 40px;background:var(--paper);color:var(--ink);font:15px/1.5 "Archivo",system-ui,sans-serif}
+h2{font:400 26px/1 var(--display);margin:34px 0 14px}
+p{margin:0}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button{font-family:inherit;font-size:14px;font-weight:700;line-height:1;min-height:34px;padding:0 13px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--ink);color:var(--paper)}
+button.main{background:var(--ink);color:var(--paper);min-height:44px;padding:0 22px;font-size:15px}
+button.danger{border-color:var(--red);color:var(--red)}
+button.danger:hover,button.danger.sure{background:var(--red);color:#fff}
+button[disabled]{opacity:.5;cursor:progress}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:12px}
+.mode{font-weight:700;padding:4px 10px;background:var(--ink);color:var(--paper)}
+.mode.live{background:var(--red)}
+#msg{margin-top:12px;padding:11px 14px;border:2px solid var(--red);color:#a82321;font-weight:600}
+#msg.ok{border-color:var(--green);color:var(--green)}
+
+.create{display:grid;grid-template-columns:1.5fr 1.1fr 170px auto;gap:12px;align-items:end}
+label{display:grid;gap:5px;font-weight:600;font-size:14px}
+input{font-family:inherit;font-size:16px;font-weight:500;height:44px;padding:0 11px;border:2px solid var(--ink);border-radius:0;background:var(--white);width:100%}
+#made{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:16px;padding:16px 20px;background:var(--ink);color:var(--paper)}
+#made b{font:400 38px/1.1 var(--display);letter-spacing:.03em;user-select:all}
+#made button{border-color:var(--paper);color:var(--paper)}
+#made button:hover{background:var(--paper);color:var(--ink)}
+
+.headline{display:flex;flex-wrap:wrap;gap:14px 52px;align-items:end}
+.headline div>b{display:block;font:400 52px/1 var(--display)}
+.headline div.small>b{font-size:32px}
+.headline span{color:var(--ink3)}
+.codes-line{margin-top:14px;color:var(--ink2)}
+.codes-line b{color:var(--ink)}
+
+.scroll{overflow-x:auto;background:var(--white);border:2px solid var(--ink)}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;font-weight:600;color:var(--ink3);text-align:left;white-space:nowrap}
+th,td{padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:middle}
+tr:last-child>td{border-bottom:0}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.code{font:600 16px/1.2 ui-monospace,Consolas,monospace;white-space:nowrap;user-select:all}
+.sub{display:block;color:var(--ink3);font-size:13px}
+.st{font-weight:700;white-space:nowrap}
+.st.Active,.st.paid{color:var(--green)}
+.st.Revoked,.st.review{color:var(--red)}
+.st.Expired,.st.Inactive{color:var(--ink3)}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+#codes td:nth-child(3){white-space:nowrap}
+.empty{padding:22px 14px;color:var(--ink3)}
+@media(max-width:820px){.create,.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="bar"><p>Codes work only on their date and stop at 11:59 PM IST. Students pay <b id="fee">₹180</b> per person.</p>
+  <div style="display:flex;gap:10px;align-items:center"><span class="mode" id="mode" hidden></span><button type="button" id="refresh">Refresh</button></div></div>
+<p id="msg" role="status" hidden></p>
+
+<h2>New access code</h2>
+<form class="create" id="create">
+  <label>College name<input name="college" required maxlength="120" autocomplete="off"></label>
+  <label>Representative<input name="rep" required maxlength="80" autocomplete="off"></label>
+  <label>Activation date<input name="date" type="date" required></label>
+  <button class="main" type="submit">Generate code</button>
+</form>
+<div id="made" hidden><b id="madeCode"></b><span id="madeInfo"></span><button type="button" id="madeCopy">Copy code</button></div>
+
+<div id="data" hidden>
+  <h2>So far</h2>
+  <div class="headline" id="headline"></div>
+  <p class="codes-line" id="codesLine"></p>
+
+  <h2>Access codes</h2>
+  <div class="scroll" id="codes"></div>
+
+  <section id="records" hidden>
+    <h2 id="recTitle" tabindex="-1"></h2>
+    <div class="scroll" id="recTable"></div>
+  </section>
+
+  <div class="two">
+    <section><h2>By college</h2><div class="scroll" id="colleges"></div></section>
+    <section><h2>By representative</h2><div class="scroll" id="reps"></div></section>
+  </div>
+</div>
+<p class="empty" id="loading">Loading…</p>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var inr = function (n) { return "₹" + Number(n).toLocaleString("en-IN"); };
+  /* Student details come from a public form, so everything is added as text, never as HTML. */
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function run(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (ok, no) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(no); r[fn].apply(r, args); });
+  }
+  function say(text, good) { $("msg").textContent = text || ""; $("msg").className = good ? "ok" : ""; $("msg").hidden = !text; }
+  function fail(e) { say(String(e && e.message || e).replace(/^(Error|Exception): /, "")); }
+  function copy(text, btn) {
+    var old = btn.textContent, done = function (good) { btn.textContent = good ? "Copied" : "Press Ctrl+C"; setTimeout(function () { btn.textContent = old; }, 1600); };
+    var fallback = function () {                                    // Sheets dialogs often block the modern clipboard API
+      var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+      var good = false; try { good = document.execCommand("copy"); } catch (e) {} t.remove(); done(good);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); else fallback();
+  }
+  function table(heads, rows, empty) {                              // heads: [label, isNumber]; rows: arrays of text or nodes
+    if (!rows.length) return el("p", "empty", empty);
+    var t = el("table"), tr = el("tr");
+    heads.forEach(function (h) { var th = el("th", h[1] ? "n" : "", h[0]); th.scope = "col"; tr.appendChild(th); });
+    t.appendChild(el("thead")).appendChild(tr);
+    var b = t.appendChild(el("tbody"));
+    rows.forEach(function (r) {
+      var row = b.appendChild(el("tr"));
+      r.forEach(function (c, i) { var td = row.appendChild(el("td", heads[i][1] ? "n" : "")); if (c instanceof Node) td.appendChild(c); else td.textContent = c; });
+    });
+    return t;
+  }
+  function put(id, node) { $(id).replaceChildren(node); }
+  function two(a, b, cls) { var d = el("div"); d.appendChild(el("span", cls || "", a)); d.appendChild(el("span", "sub", b)); return d; }
+
+  function actions(c) {
+    var box = el("div", "acts");
+    var btn = function (label, cls, fn) { var b = el("button", cls, label); b.type = "button"; b.onclick = function () { fn(b); }; box.appendChild(b); return b; };
+    var set = function (status, text) { return function (b) { b.disabled = true; run("spotAdminSetStatus", c.id, status).then(function () { say(text, true); return load(); }).catch(function (e) { b.disabled = false; fail(e); }); }; };
+    if (c.code) btn("Copy", "", function (b) { copy(c.code, b); });
+    btn("Records", "", function () { records(c); });
+    if (c.status === "Active" || c.status === "Scheduled") btn("Deactivate", "", set("Inactive", c.code + " is switched off. You can activate it again."));
+    if (c.status === "Inactive") btn("Activate", "", set("Active", c.code + " is switched on."));
+    if (c.status !== "Revoked" && c.status !== "Expired") {
+      var revoke = set("Revoked", c.code + " is revoked. It can't be used again.");
+      btn("Revoke", "danger", function (b) {
+        if (b.className.indexOf("sure") > -1) return revoke(b);     // two clicks, because it's permanent
+        b.className = "danger sure"; b.textContent = "Revoke for good?";
+        setTimeout(function () { if (!b.disabled) { b.className = "danger"; b.textContent = "Revoke"; } }, 4000);
+      });
+    }
+    return box;
+  }
+  function draw(d) {
+    var t = d.totals;
+    $("fee").textContent = inr(d.fee);
+    $("mode").textContent = d.mode === "live" ? "Live payments" : "Test payments"; $("mode").className = "mode " + d.mode; $("mode").hidden = false;
+    var date = $("create").elements.date; date.min = d.today; if (!date.value) date.value = d.today;
+    var h = $("headline"); h.replaceChildren();
+    [[inr(t.revenue), "confirmed revenue"], [t.registrations, "spot registrations", 1], [t.paid, "successful", 1], [t.pending, "pending payment", 1], [t.students, "students confirmed", 1]]
+      .concat(t.review ? [[t.review, "need review", 1]] : [])
+      .forEach(function (x) { var b = el("div", x[2] ? "small" : ""); b.appendChild(el("b", "", x[0])); b.appendChild(el("span", "", x[1])); h.appendChild(b); });
+    $("codesLine").textContent = t.codes + (t.codes === 1 ? " code" : " codes") + " generated: " + [[t.active, "active"], [t.scheduled, "scheduled"], [t.inactive, "switched off"], [t.expired, "expired"], [t.revoked, "revoked"]]
+      .map(function (x) { return x[0] + " " + x[1]; }).join(", ") + ".";
+    put("codes", table([["College"], ["Access code"], ["Date"], ["Status"], ["Registrations", 1], ["Paid", 1], ["Pending", 1], ["Revenue", 1], [""]],
+      d.codes.map(function (c) { return [two(c.college, c.rep), two(c.code || "Can't be shown", c.id, "code"), c.day, el("span", "st " + c.status, c.status), c.registrations, c.paid, c.pending, inr(c.revenue), actions(c)]; }),
+      "No codes yet. Generate one above before your next college visit."));
+    var group = function (label) { return [[label], ["Registrations", 1], ["Paid", 1], ["Pending", 1], ["Revenue", 1]]; };
+    var rows = function (list) { return list.map(function (x) { return [x.name, x.registrations, x.paid, x.pending, inr(x.revenue)]; }); };
+    put("colleges", table(group("College"), rows(d.colleges), "No spot registrations yet."));
+    put("reps", table(group("Representative"), rows(d.reps), "No spot registrations yet."));
+    $("data").hidden = false;
+  }
+  function records(c) {
+    $("records").hidden = false; $("recTitle").textContent = "Registrations: " + c.college + ", " + c.day; put("recTable", el("p", "empty", "Loading…")); $("recTitle").scrollIntoView({ behavior: "smooth" });
+    run("spotAdminRecords", c.id).then(function (list) {
+      put("recTable", table([["Registration"], ["Student"], ["Contact"], ["Team"], ["Amount", 1], ["Payment"]], list.map(function (r) {
+        return [two(r.id, r.at), two(r.name, r.college), two(r.phone, r.email), r.team ? two(r.team, "with " + r.members.join(", ")) : "Individual", inr(r.amount),
+          two(r.state === "paid" ? "Paid" : r.state === "review" ? "Needs review" : r.paymentStatus, r.paymentId || r.error, "st " + r.state)];
+      }), "Nobody has registered with this code yet."));
+    }).catch(function (e) { $("records").hidden = true; fail(e); });
+  }
+  function load() { return run("spotAdminData").then(draw).catch(fail).then(function () { $("loading").hidden = true; }); }
+
+  $("refresh").onclick = function () { var b = this; b.disabled = true; say(""); load().then(function () { b.disabled = false; }); };
+  $("create").onsubmit = function (e) {
+    e.preventDefault(); say("");
+    var f = this.elements, b = this.querySelector("button"), v = { college: f.college.value, rep: f.rep.value, date: f.date.value };
+    b.disabled = true; b.textContent = "Generating…";
+    run("spotAdminCreate", v).then(function (r) {
+      $("madeCode").textContent = r.code; $("madeInfo").textContent = v.college + ", " + v.date.split("-").reverse().join("/"); $("made").hidden = false;
+      $("madeCopy").onclick = function () { copy(r.code, this); };
+      f.college.value = f.rep.value = ""; return load();
+    }).catch(fail).then(function () { b.disabled = false; b.textContent = "Generate code"; });
+  };
+  load();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spot Registration — Peaklyy's HackFest 2026</title>
+<meta name="description" content="Spot registration for students at Peaklyy's college visits. You need the access code from your college representative.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070707">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2213%22%20fill=%22%23F2F1EE%22/%3E%3Cpath%20fill=%22%230E0E0E%22%20fill-rule=%22evenodd%22%20d=%22M14%209H34C45%209%2050%2014.500%2050%2024S45%2039%2034%2039H28V55H14ZM28%2019V29H32C35%2029%2036%2027.500%2036%2024S35%2019%2032%2019Z%22/%3E%3Cpath%20fill=%22%23C8312F%22%20d=%22M37%2043H49V55H37Z%22/%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Narrow:wght@500;600;700&family=Archivo:wght@400;500;600;700;800&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+/* Same voice as the main site (index.html): loud poster headline, calm paper form. No photo textures here, so it loads fast on campus networks. */
+:root{--wall:#070707;--ink:#0E0E0E;--ink2:#2E2E2E;--ink3:#5E5E5E;--rule:rgba(0,0,0,.16);--paper:#EEEDEA;--cream:#F2F1EE;--red:#C8312F;--ease:cubic-bezier(.16,1,.3,1);
+--display:"Anton",Impact,"Arial Narrow Bold",sans-serif;--narrow:"Archivo Narrow","Arial Narrow",sans-serif;--body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;--type:"Special Elite","Courier New",monospace}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--wall);color:var(--cream);font:17px/1.6 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,dl,dd,ol{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.sheet :focus-visible{outline-color:var(--red)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1160px;margin:0 auto;padding:18px max(4vw,16px)}
+.brand{font:400 28px/1 var(--display);text-transform:uppercase;text-decoration:none}
+.top span{font:400 14px/1.2 var(--type);color:#9a9a9a;text-align:right}
+main{display:grid;gap:26px;max-width:1160px;margin:0 auto;padding:clamp(14px,4vw,56px) max(4vw,16px) 72px;align-items:start}
+h1{font:400 clamp(36px,11.6vw,72px)/.95 var(--display);text-transform:uppercase;text-wrap:balance}
+h1 em{display:block;font-style:normal;color:transparent;-webkit-text-stroke:1.5px var(--cream)}
+.lede{color:#c4c4c4;margin-top:14px;max-width:38ch}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;list-style:none;padding:0;margin-top:24px}
+.steps li{border-top:4px solid #333;padding-top:8px;font:700 13px/1.2 var(--narrow);text-transform:uppercase;letter-spacing:.06em;color:#8b8b8b;transition:color .4s,border-color .4s}
+.steps li.done{border-color:var(--cream);color:#c4c4c4}
+.steps li.on{border-color:var(--red);color:#fff}
+.sheet{background:var(--paper);color:var(--ink);padding:clamp(24px,6vw,48px) clamp(18px,5vw,48px) clamp(28px,6vw,48px)}
+.panel{animation:in .55s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(18px)}}
+.panel h2{font:400 clamp(38px,9vw,56px)/.95 var(--display);text-transform:lowercase;outline:none}
+.sub{color:var(--ink2);margin-top:10px;max-width:52ch}
+
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;padding:10px 24px;margin-top:20px;font:700 18px/1.15 var(--narrow);text-transform:uppercase;letter-spacing:.05em;text-decoration:none;cursor:pointer;border:2.5px solid var(--ink);border-radius:0;background:var(--ink);color:var(--cream);box-shadow:4px 4px 0 rgba(0,0,0,.25);transition:translate .3s var(--ease),box-shadow .3s var(--ease)}
+.btn:hover{translate:-2px -2px;box-shadow:6px 6px 0 rgba(0,0,0,.3)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:none}
+.btn.wall{background:transparent;color:var(--cream);border-color:var(--cream);box-shadow:none}
+.btn[disabled]{opacity:.55;cursor:progress;translate:none}
+.link{background:none;border:0;padding:12px 0;margin-top:6px;font:700 16px var(--body);color:var(--ink);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+
+.block{border:0;border-top:2.5px solid var(--ink);margin:28px 0 0;padding:14px 0 0}
+.block legend{float:left;width:100%;font:400 25px/1 var(--display);text-transform:lowercase;padding:0 0 12px}
+.block legend+*{clear:both}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tiles label{position:relative;cursor:pointer}
+.tiles input{position:absolute;opacity:0}
+.tiles span{display:block;height:100%;border:2.5px solid var(--ink);padding:13px 14px 11px;background:var(--cream);transition:background .2s,box-shadow .2s}
+.tiles b{display:block;font:400 22px/1 var(--display);text-transform:lowercase}
+.tiles small{display:block;font:400 14px/1.3 var(--type);margin-top:6px;color:var(--ink2)}
+.tiles input:checked+span{background:var(--ink);color:var(--cream);box-shadow:4px 4px 0 var(--red)}
+.tiles input:checked+span small{color:#cfcfcf}
+.tiles input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
+@media(min-width:620px){.tiles.four{grid-template-columns:repeat(4,1fr)}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
+.field{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.field>span{font:700 13px/1.2 var(--narrow);text-transform:uppercase;letter-spacing:.07em;color:var(--ink2)}
+.field input,.field select{font:500 17px/1.4 var(--body);color:var(--ink);background:#fbfaf8;border:2px solid var(--ink);border-radius:0;padding:12px;width:100%;min-height:50px;appearance:none;-webkit-appearance:none}
+.field select{background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 12px) 52%;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px}
+.field input:focus,.field select:focus{outline:none;box-shadow:4px 4px 0 var(--ink)}
+.field.bad input,.field.bad select{border-color:var(--red);box-shadow:4px 4px 0 var(--red)}
+.field.code input{font:400 clamp(26px,7.6vw,38px)/1.2 var(--type);text-transform:uppercase;letter-spacing:.04em;padding:16px 14px 10px;text-align:center}
+.field.code input::placeholder{color:#b3b1ab}
+.member+.member{border-top:2px dashed rgba(0,0,0,.28);margin-top:26px;padding-top:20px}
+.member h3{font:400 21px/1 var(--display);text-transform:lowercase}
+.check{display:flex;gap:12px;align-items:flex-start;margin-top:16px;font-size:16px;line-height:1.5;color:var(--ink2);cursor:pointer}
+.check input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ink)}
+.check a{color:var(--ink);font-weight:700}
+.check.bad{color:var(--red)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.err{margin-top:18px;padding:12px 16px;border:2.5px solid var(--red);color:#a82321;font-weight:600;font-size:16px}
+.hint{font-size:15px;color:var(--ink3);margin-top:14px}
+
+.fee{margin-top:24px;background:var(--ink);color:var(--cream);padding:22px 22px 20px}
+.fee p{font:400 15px/1.3 var(--type);text-transform:uppercase;color:#cfcfcf}
+.fee b{display:block;font:400 clamp(76px,24vw,124px)/1 var(--display);margin-top:8px}
+.fee small{display:block;font-size:16px;color:#cfcfcf;margin-top:8px}
+.facts div{display:flex;justify-content:space-between;gap:18px;padding:12px 0;border-bottom:1.5px solid var(--rule)}
+.facts dt{flex:none;color:var(--ink3);font-size:16px}
+.facts dd{font:700 18px/1.35 var(--narrow);text-align:right;overflow-wrap:anywhere}
+.facts .big{font:400 30px/1.1 var(--display)}
+
+.done-view{display:grid;gap:34px;align-items:start;grid-column:1/-1}
+.stamp{display:inline-block;background:var(--red);color:#fff;font:400 15px/1.2 var(--type);text-transform:uppercase;padding:9px 13px 7px;transform:rotate(-2deg)}
+.done-view h1{font-size:clamp(50px,14vw,92px);margin-top:20px;outline:none;text-wrap:wrap}
+.wa{display:block;margin-top:24px;padding:18px 20px;background:#25D366;color:#0E0E0E;text-decoration:none;font:700 18px/1.3 var(--body);max-width:480px}
+.done-view .sheet h2{font:400 34px/1 var(--display);padding-bottom:14px;border-bottom:2.5px solid var(--ink)}
+@media(min-width:960px){
+  main{grid-template-columns:.8fr 1.2fr;gap:64px}
+  .intro{position:sticky;top:40px}
+  .intro h1{font-size:clamp(52px,5.4vw,68px)}
+  .steps{grid-template-columns:1fr;gap:0;margin-top:36px;max-width:260px}
+  .steps li{border-top:0;border-left:4px solid #333;padding:9px 0 9px 16px;font-size:16px}
+  .done-view{grid-template-columns:1fr 1fr;gap:64px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="/">Peaklyy</a><span>HackFest 2026<br>college visit</span></header>
+
+<main>
+  <section class="intro" id="intro">
+    <h1>Welcome to Peaklyy Hack Fest <em>Spot Registration</em></h1>
+    <p class="lede">A 24-hour hackathon. Find a real problem, build a working product. ₹180 per person, today only.</p>
+    <ol class="steps" id="steps" aria-label="Progress"><li>Code</li><li>Details</li><li>Payment</li><li>Done</li></ol>
+  </section>
+
+  <div class="sheet" id="sheet">
+    <noscript><p>Please turn on JavaScript to register.</p></noscript>
+
+    <section class="panel" id="p-code" hidden>
+      <h2 tabindex="-1">your access code</h2>
+      <p class="sub">Enter the access code provided by your college representative.</p>
+      <form id="codeForm" novalidate>
+        <label class="field code"><span>Temporary access code</span>
+          <input id="code" name="code" placeholder="PHF-XXXX-XXXX" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" aria-describedby="codeErr"></label>
+        <p class="err" id="codeErr" role="alert" hidden></p>
+        <button class="btn" type="submit">Verify &amp; Continue</button>
+      </form>
+    </section>
+
+    <section class="panel" id="p-form" hidden>
+      <h2 tabindex="-1">your details</h2>
+      <p class="sub">Registering at <b id="visitCollege"></b>. Fields marked * are needed.</p>
+      <form id="form" novalidate>
+        <fieldset class="block">
+          <legend>Who are you registering?</legend>
+          <div class="tiles four" id="sizes"></div>
+          <label class="field" id="teamWrap" hidden><span>Team name *</span><input name="teamName" maxlength="60" autocomplete="off"></label>
+        </fieldset>
+        <fieldset class="block"><legend id="memLegend">About you</legend><div id="members"></div></fieldset>
+        <fieldset class="block">
+          <legend>How will you take part?</legend>
+          <div class="tiles">
+            <label><input type="radio" name="mode" value="offline" checked><span><b>On campus</b><small>offline</small></span></label>
+            <label><input type="radio" name="mode" value="remote"><span><b>Remote</b><small>same rules</small></span></label>
+          </div>
+        </fieldset>
+        <fieldset class="block">
+          <legend>Confirm</legend>
+          <label class="check"><input type="checkbox" name="terms" required><span>I've read the <a href="/#terms" target="_blank" rel="noopener">Terms &amp; Conditions</a> and the code of conduct, and everyone listed agrees to them. *</span></label>
+          <label class="check"><input type="checkbox" name="privacy" required><span>I agree to the <a href="/#privacy" target="_blank" rel="noopener">Privacy Policy</a> and to being contacted about HackFest by email, phone or WhatsApp. *</span></label>
+          <label class="check"><input type="checkbox" name="payment" required><span>I understand my seat is confirmed only after payment is verified, under the <a href="/#refund" target="_blank" rel="noopener">Refund Policy</a>. *</span></label>
+        </fieldset>
+        <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="err" id="formErr" role="alert" hidden></p>
+        <button class="btn" type="submit" id="formBtn"></button>
+      </form>
+    </section>
+
+    <section class="panel" id="p-pay" hidden>
+      <h2 tabindex="-1" id="payTitle">payment</h2>
+      <p class="sub" id="payMsg" role="status"></p>
+      <div class="fee"><p>Spot registration fee</p><b id="payAmt"></b><small id="payCalc"></small></div>
+      <dl class="facts">
+        <div><dt>Registration ID</dt><dd id="payId"></dd></div>
+        <div><dt>Name</dt><dd id="payName"></dd></div>
+        <div id="payTeamRow"><dt>Team</dt><dd id="payTeam"></dd></div>
+      </dl>
+      <button class="btn" type="button" id="payBtn"></button>
+      <button class="btn ghost" type="button" id="checkBtn" hidden>Check payment status</button>
+      <button class="link" type="button" id="editBtn">Change my details</button>
+      <p class="hint">Secure payment by Razorpay: UPI, cards, netbanking and wallets. Retrying uses the same payment request, so you can't be charged twice.</p>
+    </section>
+  </div>
+
+  <section class="done-view panel" id="p-done" hidden>
+    <div>
+      <p class="stamp">Payment verified</p>
+      <h1 tabindex="-1">Registration Successful!</h1>
+      <p class="lede" id="doneMsg"></p>
+      <a class="wa" href="https://whatsapp.com/channel/0029VbDNpjV84Om8HvHpeT30" target="_blank" rel="noopener">Join the WhatsApp channel for dates, venue and updates &rarr;</a>
+      <button class="btn wall" type="button" id="anotherBtn" style="max-width:480px">Register someone else</button>
+    </div>
+    <div class="sheet">
+      <h2>your spot</h2>
+      <dl class="facts">
+        <div><dt>Registration ID</dt><dd class="big" id="dId"></dd></div>
+        <div><dt>Name</dt><dd id="dName"></dd></div>
+        <div><dt>Team</dt><dd id="dTeam"></dd></div>
+        <div id="dMembersRow"><dt>Members</dt><dd id="dMembers"></dd></div>
+        <div><dt>Payment</dt><dd id="dPaid"></dd></div>
+        <div><dt>Payment reference</dt><dd id="dRef"></dd></div>
+        <div><dt>Event</dt><dd>Peaklyy's HackFest 2026</dd></div>
+        <div><dt>Format</dt><dd>24 hours, offline-first</dd></div>
+        <div><dt>Date and venue</dt><dd>To be announced by email</dd></div>
+      </dl>
+      <p class="hint">Take a screenshot of this. Bring your registration ID and a photo ID to check-in.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  /* Same Apps Script Web App URL as formEndpoint in index.html. Change both together. */
+  var ENDPOINT = "https://script.google.com/macros/s/AKfycbzIvoMO0oZFMhI7rjbCfmGWfqScuuLl3lCLkg92GHIF99n0LXTlXGNRiRInGYcS_iF-/exec";
+  var FEE = 180;   // for display and a safety check only: the server sets the real amount
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var inr = function (n) { return "₹" + Number(n).toLocaleString("en-IN"); };
+  var key = function () { var a = new Uint8Array(12); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return b.toString(16).padStart(2, "0"); }).join(""); };
+  /* Survives a reload: phones often drop the page while the UPI app is open. Kept in this tab only. */
+  var store = {
+    get: function () { try { return JSON.parse(sessionStorage.getItem("hfSpot")) || {}; } catch (e) { return {}; } },
+    set: function (o) { try { sessionStorage.setItem("hfSpot", JSON.stringify(o)); } catch (e) {} }
+  };
+  var device = (function () {
+    try { var d = localStorage.getItem("hfDevice"); if (!d) { d = key(); localStorage.setItem("hfDevice", d); } return d; } catch (e) { return key(); }
+  })();
+  var S = store.get();                // { code, college, cur }
+  function save() { store.set(S); }
+
+  /* ---------- server ---------- */
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function send(payload, onBusy, left) {
+    if (left === undefined) left = 5;
+    // text/plain avoids a CORS preflight, which Apps Script web apps don't answer
+    return fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.busy && left > 0) { if (onBusy) onBusy(); return wait(1500 + Math.random() * 3500).then(function () { return send(payload, onBusy, left - 1); }); }
+        if (!j || !j.ok) { var e = new Error((j && j.error) || "Something went wrong. Please try again."); e.server = true; e.code = j && j.code; throw e; }
+        return j;
+      });
+  }
+  function errText(e) { return e.server ? e.message : "We couldn't reach the server. Check your connection and try again."; }
+  function showErr(el, msg) { el.textContent = msg || ""; el.hidden = !msg; }
+
+  /* ---------- steps ---------- */
+  var ORDER = ["code", "form", "pay", "done"];
+  function go(step, quiet) {
+    ORDER.forEach(function (s) { $("#p-" + s).hidden = s !== step; });
+    $("#sheet").hidden = $("#intro").hidden = step === "done";
+    var n = ORDER.indexOf(step);
+    $$("#steps li").forEach(function (li, i) { li.className = i < n ? "done" : i === n ? "on" : ""; if (i === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
+    if (quiet) return;
+    var box = step === "done" ? document.body : $("#sheet");
+    $("#p-" + step + " [tabindex='-1']").focus({ preventScroll: true });
+    window.scrollTo({ top: Math.max(0, box.getBoundingClientRect().top + window.scrollY - 70) });
+  }
+
+  /* ---------- 1. access code ---------- */
+  var codeIn = $("#code"), codeErr = $("#codeErr");
+  function formatCode(v) {
+    var c = v.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if ("PHF".indexOf(c.slice(0, 3)) !== 0) c = "PHF" + c;       // people often type only the last 8 characters
+    c = c.slice(0, 11);
+    return [c.slice(0, 3), c.slice(3, 7), c.slice(7)].filter(Boolean).join("-");
+  }
+  codeIn.addEventListener("input", function (e) {
+    showErr(codeErr); codeIn.closest(".field").classList.remove("bad");
+    if (codeIn.selectionStart === codeIn.value.length && !/^delete/.test(e.inputType || "")) codeIn.value = formatCode(codeIn.value);
+  });
+  function codeFailed(msg) { go("code", true); if (S.code) codeIn.value = S.code; showErr(codeErr, msg); codeIn.closest(".field").classList.add("bad"); codeIn.focus(); }
+  function verifyCode(code) {
+    var b = $("#codeForm .btn"); b.disabled = true; b.textContent = "Checking…";
+    return send({ action: "spot_verify", accessCode: code, device: device }).then(function (j) {
+      S = { code: code, college: j.college }; save(); openForm();
+    }).catch(function (x) { codeFailed(errText(x)); })
+      .then(function () { b.disabled = false; b.textContent = "Verify & Continue"; });
+  }
+  $("#codeForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if ($("#codeForm .btn").disabled) return;
+    var v = formatCode(codeIn.value); codeIn.value = S.code = v;
+    if (v.length !== 13) return codeFailed("Enter the full code. It looks like PHF-XXXX-XXXX.");
+    verifyCode(v);
+  });
+
+  /* ---------- 2. details (same fields and rules as the main registration form) ---------- */
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, PHONE_RE = /^(\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}$/;
+  var YEARS = ["1st year", "2nd year", "3rd year", "4th year", "5th year", "Postgraduate", "Graduate / working", "Other"];
+  var SKILLS = ["Developer", "Designer (UI/UX)", "Product / business", "Data / AI", "Other"];
+  var form = $("#form"), formErr = $("#formErr"), formBtn = $("#formBtn"), membersBox = $("#members");
+  $("#sizes").innerHTML = [1, 2, 3, 4].map(function (n) {
+    return '<label><input type="radio" name="size" value="' + n + '"' + (n === 1 ? " checked" : "") + "><span><b>" + (n === 1 ? "Just me" : "Team of " + n) + "</b><small>" + inr(FEE * n) + "</small></span></label>";
+  }).join("");
+  function size() { return +$("input[name=size]:checked", form).value; }
+  function opts(a) { return '<option value="">Select</option>' + a.map(function (x) { return "<option>" + x + "</option>"; }).join(""); }
+  function memberHtml(i, n) {
+    var me = i === 1, ac = function (v) { return ' autocomplete="' + (me ? v : "off") + '"'; };
+    var f = function (label, name, attrs) { return '<label class="field"><span>' + label + '</span><input name="m' + i + "_" + name + '" ' + attrs + "></label>"; };
+    var s = function (label, name, list) { return '<label class="field"><span>' + label + ' *</span><select name="m' + i + "_" + name + '" required>' + opts(list) + "</select></label>"; };
+    return '<div class="member">' + (n > 1 ? "<h3>" + (me ? "you (team lead)" : "member " + i) + "</h3>" : "") +
+      '<div class="row">' + f("Full name *", "name", 'required maxlength="80"' + ac("name")) + f("Phone / WhatsApp *", "phone", 'type="tel" required maxlength="16" placeholder="98xxxxxxxx"' + ac("tel")) + "</div>" +
+      f("Email *", "email", 'type="email" required maxlength="120"' + ac("email")) +
+      '<div class="row">' + f("College *", "college", 'required maxlength="120"' + ac("organization")) + f("City *", "city", 'required maxlength="60"' + ac("address-level2")) + "</div>" +
+      '<div class="row">' + s("Year / status", "year", YEARS) + s("Main skill", "skill", SKILLS) + "</div>" +
+      f("GitHub / LinkedIn / portfolio (optional)", "link", 'type="url" maxlength="200" placeholder="https://"') + "</div>";
+  }
+  var kept = {};                      // what was typed for each member, even while the team is made smaller
+  function field(name) { return form.elements[name]; }
+  function render() {
+    var n = size(), h = "", i;
+    $$("input,select", membersBox).forEach(function (el) { kept[el.name] = el.value; });
+    for (i = 1; i <= n; i++) h += memberHtml(i, n);
+    membersBox.innerHTML = h;
+    $$("input,select", membersBox).forEach(function (el) { if (kept[el.name]) el.value = kept[el.name]; });
+    for (i = 1; i <= n; i++) {        // already known from the access code and the lead: filled in, but can be changed
+      if (!field("m" + i + "_college").value) field("m" + i + "_college").value = S.college || "";
+      if (i > 1 && !field("m" + i + "_city").value) field("m" + i + "_city").value = field("m1_city").value;
+    }
+    $("#memLegend").textContent = n > 1 ? "Your team" : "About you";
+    $("#teamWrap").hidden = n === 1; field("teamName").required = n > 1;
+    formBtn.textContent = "Continue to payment · " + inr(FEE * n);
+  }
+  form.addEventListener("change", function (e) {
+    if (e.target.name === "size") render();
+    if (e.target.name === "m1_city") for (var i = 2; i <= size(); i++) if (!field("m" + i + "_city").value) field("m" + i + "_city").value = e.target.value;
+  });
+  form.addEventListener("input", function (e) { var f = e.target.closest(".field,.check"); if (f) { f.classList.remove("bad"); e.target.removeAttribute("aria-invalid"); } });
+  function openForm() { $("#visitCollege").textContent = S.college; render(); showErr(formErr); go("form"); }
+
+  function validate() {
+    var errs = [], first = null, seen = {};
+    var bad = function (el, msg) { el.closest(".field,.check").classList.add("bad"); el.setAttribute("aria-invalid", "true"); if (!first) first = el; if (errs.indexOf(msg) < 0) errs.push(msg); };
+    $$("input,select", form).forEach(function (el) {
+      var v = el.value.trim();
+      if (el.required && (el.type === "checkbox" ? !el.checked : !v)) return bad(el, el.type === "checkbox" ? "Tick the boxes to confirm." : "Fill in every field marked *.");
+      if (!v) return;
+      if (el.type === "email") {
+        v = v.toLowerCase();
+        if (!EMAIL_RE.test(v)) bad(el, "Check the email address."); else if (seen[v]) bad(el, "Each team member needs their own email address.");
+        seen[v] = 1;
+      }
+      if (el.type === "tel" && !PHONE_RE.test(v)) bad(el, "Use a 10-digit Indian mobile number.");
+      if (el.type === "url" && !/^https?:\/\/\S+\.\S+/.test(v)) bad(el, "Links should start with https://");
+    });
+    if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ block: "center" }); }
+    return errs;
+  }
+  var idem = { body: "", key: "" };   // same details → same key → same registration, however often the button is tapped
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (formBtn.disabled) return;
+    var errs = validate(); showErr(formErr, errs.join(" ")); if (errs.length) return;
+    var members = [], val = function (n) { return field(n).value.trim(); };
+    for (var i = 1; i <= size(); i++) {
+      var p = "m" + i + "_";
+      members.push({ name: val(p + "name"), email: val(p + "email").toLowerCase(), phone: val(p + "phone"), college: val(p + "college"), year: val(p + "year"), skill: val(p + "skill"), city: val(p + "city"), link: val(p + "link") });
+    }
+    var data = { action: "spot_register", accessCode: S.code, device: device, teamName: members.length > 1 ? val("teamName") : "", mode: $("input[name=mode]:checked", form).value, members: members,
+      heardFrom: "College visit", consents: { terms: true, privacy: true, payment: true }, website: val("website"), page: location.origin + location.pathname };
+    var body = JSON.stringify(data);
+    if (idem.body !== body) idem = { body: body, key: key() };
+    data.idempotencyKey = idem.key;
+    formBtn.disabled = true; formBtn.textContent = "Saving your details…";
+    send(data, function () { formBtn.textContent = "Lots of people registering. Hold on…"; }).then(function (j) {
+      S.cur = Object.assign({}, j, { email: members[0].email, name: members[0].name, team: data.teamName, members: members.map(function (m) { return m.name; }) }); save();
+      if (j.status === "paid") return showDone(j);
+      showPay(); loadCheckout().catch(function () {});
+    }).catch(function (x) {
+      if (["expired", "revoked", "invalid", "scheduled"].indexOf(x.code) > -1) return codeFailed(x.message);
+      showErr(formErr, errText(x) + (x.server ? "" : " Nothing was charged."));
+    }).then(function () { formBtn.disabled = false; formBtn.textContent = "Continue to payment · " + inr(FEE * size()); });
+  });
+
+  /* ---------- 3. payment ---------- */
+  var payBtn = $("#payBtn"), checkBtn = $("#checkBtn");
+  function showPay(kind, msg) {
+    var c = S.cur, n = c.members.length, verifying = kind === "verifying", processing = kind === "processing";
+    $("#payTitle").textContent = kind === "failed" ? "that didn't go through" : verifying ? "confirming…" : processing ? "almost there" : "payment";
+    $("#payMsg").textContent = msg || "Your details are saved. Pay now to confirm your seat.";
+    $("#payAmt").textContent = inr(c.amount); $("#payCalc").textContent = n > 1 ? inr(FEE) + " × " + n + " people" : "for 1 person";
+    $("#payId").textContent = c.id; $("#payName").textContent = c.name;
+    $("#payTeam").textContent = c.team; $("#payTeamRow").hidden = !c.team;
+    payBtn.textContent = (kind === "failed" ? "Try again · " : "Pay ") + inr(c.amount);
+    payBtn.hidden = verifying || processing; payBtn.disabled = false;
+    checkBtn.hidden = verifying || !kind; $("#editBtn").hidden = verifying || processing;
+    go("pay");
+  }
+  var checkoutJs = null;
+  function loadCheckout() {
+    if (window.Razorpay) return Promise.resolve();
+    if (checkoutJs) return checkoutJs;
+    checkoutJs = new Promise(function (res, rej) {
+      var s = document.createElement("script"); s.src = "https://checkout.razorpay.com/v1/checkout.js";
+      s.onload = function () { window.Razorpay ? res() : rej(new Error("checkout")); };
+      s.onerror = function () { rej(new Error("checkout")); };
+      document.head.appendChild(s);
+    });
+    checkoutJs.catch(function () { checkoutJs = null; });
+    return checkoutJs;
+  }
+  function confirmPayment(resp) {
+    var c = S.cur;
+    showPay("verifying", "Checking your payment with Razorpay. Please keep this page open.");
+    send({ action: "verify", id: c.id, razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature })
+      .then(function (j) { if (j.status === "paid") return showDone(j); showPay(j.status === "failed" ? "failed" : "processing", j.message); })
+      .catch(function (x) { showPay("processing", x.server ? x.message : "We couldn't reach our server. If you paid, your seat is confirmed automatically within about 15 minutes. Tap “Check payment status”."); });
+  }
+  payBtn.addEventListener("click", function () {
+    var c = S.cur;
+    if (!c.orderId || !c.keyId || c.amount !== FEE * c.members.length || c.amountPaise !== c.amount * 100) return showPay("failed", "The payment amount doesn't look right, so we stopped. Please ask your representative for help.");
+    payBtn.disabled = true; payBtn.textContent = "Opening Razorpay…";
+    loadCheckout().then(function () {
+      var paid = false;
+      var rzp = new window.Razorpay({
+        key: c.keyId, order_id: c.orderId, amount: c.amountPaise, currency: c.currency, name: c.checkout.name, description: "HackFest 2026 spot registration",
+        prefill: c.prefill, notes: { registration_id: c.id }, theme: { color: "#0E0E0E" },
+        handler: function (resp) { paid = true; confirmPayment(resp); },
+        modal: { ondismiss: function () { if (!paid) showPay("pending", "You closed the payment window. Your details are saved, but your seat isn't confirmed until you pay."); } }
+      });
+      rzp.on("payment.failed", function (resp) {
+        var er = (resp && resp.error) || {};
+        send({ action: "payment_failed", id: c.id, razorpay_order_id: c.orderId, reason: (er.description || "Payment failed").slice(0, 150) }).catch(function () {});
+      });
+      rzp.open();
+    }).catch(function () { showPay("failed", "We couldn't open the payment window. Check your connection, turn off any ad blocker, and try again."); });
+  });
+  function checkStatus() {
+    checkBtn.disabled = true; checkBtn.textContent = "Checking…";
+    return send({ action: "status", id: S.cur.id, email: S.cur.email }).then(function (j) {
+      if (j.status === "paid") return showDone(j);
+      Object.assign(S.cur, j); save();
+      var failed = j.paymentStatus === "Failed";
+      showPay(failed ? "failed" : "pending", failed ? "The last payment didn't go through. You can try again safely." : "We haven't received your payment yet.");
+    }).catch(function (x) { showPay("pending", errText(x)); })
+      .then(function () { checkBtn.disabled = false; checkBtn.textContent = "Check payment status"; });
+  }
+  checkBtn.addEventListener("click", checkStatus);
+  $("#editBtn").addEventListener("click", function () { delete S.cur; save(); openForm(); });
+
+  /* ---------- 4. confirmation ---------- */
+  function showDone(j) {
+    var c = S.cur, n = c.members.length, review = j.registrationStatus === "Needs review";
+    $("#dId").textContent = j.id; $("#dName").textContent = c.name;
+    $("#dTeam").textContent = (j.teamNumber ? "#" + j.teamNumber + " · " : "") + (c.team || "Individual");
+    $("#dMembers").textContent = c.members.join(", "); $("#dMembersRow").hidden = n === 1;
+    $("#dPaid").textContent = inr(j.amount) + " paid" + (review ? " · under review" : ""); $("#dRef").textContent = j.paymentId || "—";
+    $("#doneMsg").textContent = review ? "We've received your payment. Our team will check this registration and email you."
+      : (n > 1 ? "Your whole team is in. " : "You're in, " + c.name.split(" ")[0] + ". ") + "We'll email the confirmation to " + (n > 1 ? "every member." : c.email + ".");
+    go("done");
+  }
+  $("#anotherBtn").addEventListener("click", function () {
+    var code = S.code; S = { code: code }; save(); form.reset(); kept = {}; membersBox.innerHTML = ""; codeIn.value = code || "";
+    go("code"); if (code) verifyCode(code);
+  });
+
+  /* ---------- start, or pick up where a reload left off ---------- */
+  if (S.cur && S.cur.id) { showPay("pending", "Checking your payment…"); checkStatus(); loadCheckout().catch(function () {}); }
+  else { go("code", true); if (S.code && S.college) { codeIn.value = S.code; verifyCode(S.code); } }
+})();
+</script>
+</body>
+</html>
