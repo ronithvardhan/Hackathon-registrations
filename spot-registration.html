@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Spot Registration — Peaklyy's HackFest 2026</title>
+<title>Spot Registration — UnBound by Peaklyy</title>
 <meta name="description" content="Spot registration for students at Peaklyy's college visits. You need the access code from your college representative.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#070707">
@@ -104,11 +104,11 @@ h1 em{display:block;font-style:normal;color:transparent;-webkit-text-stroke:1.5p
 </style>
 </head>
 <body>
-<header class="top"><a class="brand" href="/">Peaklyy</a><span>HackFest 2026<br>college visit</span></header>
+<header class="top"><a class="brand" href="/">Peaklyy</a><span>UnBound<br>college visit</span></header>
 
 <main>
   <section class="intro" id="intro">
-    <h1>Welcome to Peaklyy Hack Fest <em>Spot Registration</em></h1>
+    <h1>Welcome to UnBound <em>Spot Registration</em></h1>
     <p class="lede">A 24-hour hackathon. Find a real problem, build a working product. ₹180 per person, today only.</p>
     <ol class="steps" id="steps" aria-label="Progress"><li>Code</li><li>Details</li><li>Payment</li><li>Done</li></ol>
   </section>
@@ -147,7 +147,7 @@ h1 em{display:block;font-style:normal;color:transparent;-webkit-text-stroke:1.5p
         <fieldset class="block">
           <legend>Confirm</legend>
           <label class="check"><input type="checkbox" name="terms" required><span>I've read the <a href="/#terms" target="_blank" rel="noopener">Terms &amp; Conditions</a> and the code of conduct, and everyone listed agrees to them. *</span></label>
-          <label class="check"><input type="checkbox" name="privacy" required><span>I agree to the <a href="/#privacy" target="_blank" rel="noopener">Privacy Policy</a> and to being contacted about HackFest by email, phone or WhatsApp. *</span></label>
+          <label class="check"><input type="checkbox" name="privacy" required><span>I agree to the <a href="/#privacy" target="_blank" rel="noopener">Privacy Policy</a> and to being contacted about UnBound by email, phone or WhatsApp. *</span></label>
           <label class="check"><input type="checkbox" name="payment" required><span>I understand my seat is confirmed only after payment is verified, under the <a href="/#refund" target="_blank" rel="noopener">Refund Policy</a>. *</span></label>
         </fieldset>
         <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -189,9 +189,9 @@ h1 em{display:block;font-style:normal;color:transparent;-webkit-text-stroke:1.5p
         <div id="dMembersRow"><dt>Members</dt><dd id="dMembers"></dd></div>
         <div><dt>Payment</dt><dd id="dPaid"></dd></div>
         <div><dt>Payment reference</dt><dd id="dRef"></dd></div>
-        <div><dt>Event</dt><dd>Peaklyy's HackFest 2026</dd></div>
+        <div><dt>Event</dt><dd>UnBound — an experience by Peaklyy</dd></div>
         <div><dt>Format</dt><dd>24 hours, offline-first</dd></div>
-        <div><dt>Date and venue</dt><dd>To be announced by email</dd></div>
+        <div><dt>Date and venue</dt><dd>Osmania University, Hyderabad · Jan 8 or 9, 2027</dd></div>
       </dl>
       <p class="hint">Take a screenshot of this. Bring your registration ID and a photo ID to check-in.</p>
     </div>
@@ -406,7 +406,7 @@ h1 em{display:block;font-style:normal;color:transparent;-webkit-text-stroke:1.5p
     loadCheckout().then(function () {
       var paid = false;
       var rzp = new window.Razorpay({
-        key: c.keyId, order_id: c.orderId, amount: c.amountPaise, currency: c.currency, name: c.checkout.name, description: "HackFest 2026 spot registration",
+        key: c.keyId, order_id: c.orderId, amount: c.amountPaise, currency: c.currency, name: c.checkout.name, description: "UnBound spot registration",
         prefill: c.prefill, notes: { registration_id: c.id }, theme: { color: "#0E0E0E" },
         handler: function (resp) { paid = true; confirmPayment(resp); },
         modal: { ondismiss: function () { if (!paid) showPay("pending", "You closed the payment window. Your details are saved, but your seat isn't confirmed until you pay."); } }
