@@ -153,11 +153,11 @@ img{max-width:100%;display:block}
 
 /* ---------- ribbon ---------- */
 .ribbon{background:var(--cream) var(--P);background-size:700px;color:var(--ink);overflow:hidden;padding:14px 0;transform:rotate(-1.6deg);margin:10px -2vw 0;position:relative;z-index:3;box-shadow:0 14px 30px -14px rgba(0,0,0,.9)}
-.ribbon-track{display:flex;gap:42px;width:max-content;animation:marquee 38s linear infinite}
+.ribbon-track{display:flex;gap:42px;width:max-content;animation:marquee 18s linear infinite;will-change:transform}
 .ribbon span{font:400 clamp(26px,3vw,40px)/1 var(--display);text-transform:lowercase;display:flex;align-items:center;gap:42px;white-space:nowrap}
 .ribbon span::after{content:"✕";font:700 18px var(--narrow);color:var(--red)}
 .ribbon:hover .ribbon-track{animation-play-state:paused}
-@keyframes marquee{to{transform:translateX(-50%)}}
+@keyframes marquee{to{transform:translateX(calc(-50% - 21px))}}
 
 /* ---------- section heads (on the wall) ---------- */
 .band{padding:clamp(64px,9vw,120px) 0;position:relative}
@@ -548,6 +548,7 @@ span.parallax{display:inline-block}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .ribbon-track{animation:marquee 24s linear infinite!important}
   .reveal{opacity:1;translate:none}.sec-head.reveal .h2{clip-path:none}.ink{display:none}
 }
 </style>
