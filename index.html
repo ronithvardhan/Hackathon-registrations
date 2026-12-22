@@ -87,6 +87,8 @@ img{max-width:100%;display:block}
 .menu-open .drawer{clip-path:inset(0 0 0 0);visibility:visible;transition:clip-path .55s var(--ease),visibility 0s}
 .drawer a:not(.btn){font:400 44px/1.1 var(--display);text-transform:lowercase;text-decoration:none;padding:8px 0;border-bottom:1px solid #222;color:var(--cream)}
 .drawer .btn{margin-top:24px;background:var(--cream);color:var(--ink);border-color:var(--cream)}
+.scroll-prog{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:rgba(255,255,255,.08);pointer-events:none;overflow:hidden}
+.scroll-prog span{display:block;height:100%;width:100%;background:var(--red);transform-origin:left;transform:scaleX(0);will-change:transform}
 @media(min-width:1060px){.nav-links,.nav-cta{display:flex}.menu-btn,.drawer{display:none}}
 
 /* ---------- hero poster ---------- */
@@ -573,6 +575,7 @@ span.parallax{display:inline-block}
     <div class="nav-cta"><a class="btn btn-primary btn-sm" data-register data-track="register_click" data-loc="nav" href="#register">Register Now</a></div>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span></button>
   </div>
+  <div class="scroll-prog" aria-hidden="true"><span id="scrollProg"></span></div>
 </header>
 <div class="drawer" id="drawer">
   <a href="#about">About</a><a href="#tracks">Challenge</a><a href="#format">Format</a><a href="#register">Registration</a><a href="/spot-registration" data-track="spot_registration_click" data-loc="mobile_menu">Spot registration</a><a href="#prizes">Prizes</a><a href="#launch">Build-to-Launch</a><a href="#criteria">Judging</a><a href="#faq">FAQ</a>
@@ -1392,10 +1395,14 @@ window.HACKATHON_CONFIG = {
   $$("#drawer a").forEach(function (a) { a.addEventListener("click", closeMenu); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenu(); });
 
-  var tlEl = $("#tl"), tlp = null;
+  var tlEl = $("#tl"), tlp = null, spEl = $("#scrollProg");
   function onScroll() {
     var y = window.scrollY;
     nav.classList.toggle("scrolled", y > 24);
+    if (spEl) {
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      spEl.style.transform = "scaleX(" + (max > 0 ? Math.min(1, Math.max(0, y / max)) : 0).toFixed(4) + ")";
+    }
     var heroBottom = hero.offsetTop + hero.offsetHeight - 200;
     var finalTop = finalSec.getBoundingClientRect().top;
     mCta.classList.toggle("show", y > heroBottom && finalTop > window.innerHeight * .6);
@@ -1408,6 +1415,7 @@ window.HACKATHON_CONFIG = {
     }
   }
   window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
   onScroll();
 
   /* =============== REVEAL + SECTION VIEWS =============== */
