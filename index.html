@@ -211,13 +211,11 @@ img{max-width:100%;display:block}
 @media(max-width:640px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .step{padding:16px 16px 18px;transition:background-color .25s var(--ease),color .25s var(--ease)}
 .step:nth-child(odd){transform:rotate(-1.4deg)}.step:nth-child(even){transform:rotate(1.1deg)}
-.step:last-child,.step:hover{background:var(--ink);color:var(--cream)}
+.step:hover{background:var(--ink);color:var(--cream)}
 .step-n{font:400 64px/.85 var(--display)}
 .step h3{font:400 26px/1 var(--display);text-transform:lowercase;margin-top:10px}
 .step p{font-size:15px;color:var(--ink2);margin-top:6px;transition:color .25s var(--ease)}
-.step:last-child p,.step:hover p{color:#bbb}
-.steps:has(.step:hover) .step:last-child:not(:hover){background:var(--paper) var(--P);background-size:900px;color:var(--ink)}
-.steps:has(.step:hover) .step:last-child:not(:hover) p{color:var(--ink2)}
+.step:hover p{color:#bbb}
 
 /* ---------- registration ---------- */
 .pricing{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
