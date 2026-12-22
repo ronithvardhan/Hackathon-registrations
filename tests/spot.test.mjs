@@ -109,8 +109,8 @@ test("₹180 can't be reached without a valid code", () => {
   const b = setup(), { code } = b.newCode();
   for (const plan of ["spot", "SPOT", "Spot Registration", "__proto__", "constructor"]) assert.equal(b.post(early(plan, [person()], { accessCode: code })).ok, false);
   const j = b.post(early("solo", [person()], { accessCode: code, spot: { id: "SPC-0001" }, registrationType: "SPOT" }));
-  assert.equal(j.amount, 299);
-  assert.equal(b.reg(j.id)["Registration type"], "REGULAR");
+  assert.equal(j.amount, 249);
+  assert.equal(b.reg(j.id)["Registration type"], "EARLY BIRD");
   assert.equal(b.post(spot("PHF-AAAA-AAAA")).code, "invalid");
 });
 
@@ -243,10 +243,10 @@ test("analytics add up and never include normal registrations", () => {
 test("Early Bird and Regular prices and flow are unchanged", () => {
   const b = setup(ist("2026-12-15T12:00:00"));
   for (const [plan, size, eb, reg] of [["early_bird", 1, 249, 299], ["team_3", 3, 699, 849], ["team_4", 4, 899, 1099]]) {
-    b.env.now = ist("2026-12-18T23:59:59"); let j = b.post(early(plan, Array.from({ length: size }, () => person())));
+    b.env.now = ist("2026-12-31T23:59:59"); let j = b.post(early(plan, Array.from({ length: size }, () => person())));
     assert.deepEqual([j.amount, j.phase, b.reg(j.id)["Registration type"]], [eb, "earlyBird", "EARLY BIRD"]); assert.match(j.id, /^HF26-\d{4}$/);
     assert.equal(b.payFor(j).status, "paid");
-    b.env.now = ist("2026-12-19T00:00:00"); j = b.post(early(plan, Array.from({ length: size }, () => person())));
+    b.env.now = ist("2027-01-01T00:00:00"); j = b.post(early(plan, Array.from({ length: size }, () => person())));
     assert.deepEqual([j.amount, j.phase], [reg, "regular"]);
   }
 });
