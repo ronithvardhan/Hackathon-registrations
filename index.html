@@ -219,18 +219,18 @@ img{max-width:100%;display:block}
 
 /* ---------- registration ---------- */
 .pricing{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
-.plan{padding:24px 22px 22px;display:flex;flex-direction:column;gap:6px}
+.plan{padding:24px 22px 22px;display:flex;flex-direction:column;gap:6px;transition:background-color .25s var(--ease),color .25s var(--ease)}
 .plan:nth-child(1){transform:rotate(-.9deg)}.plan:nth-child(2){transform:rotate(.7deg)}.plan:nth-child(3){transform:rotate(-.5deg)}.plan:nth-child(4){transform:rotate(1deg)}
 .plan-name{font:700 16px var(--narrow);text-transform:uppercase;letter-spacing:.08em}
 .plan-price{font:400 clamp(56px,5vw,72px)/.95 var(--display);margin-top:8px;white-space:nowrap}
-.plan-price small{display:block;font:700 15px var(--narrow);text-transform:uppercase;letter-spacing:.04em;margin-top:6px;color:var(--ink3)}
-.plan-meta{font-size:15px;color:var(--ink2);min-height:48px}
+.plan-price small{display:block;font:700 15px var(--narrow);text-transform:uppercase;letter-spacing:.04em;margin-top:6px;color:var(--ink3);transition:color .25s var(--ease)}
+.plan-meta{font-size:15px;color:var(--ink2);min-height:48px;transition:color .25s var(--ease)}
 .plan .btn{margin-top:auto;width:100%;font-size:14px}
 .plan .flag{align-self:flex-start;margin:0 0 10px}
-.plan.featured{background:var(--ink);color:var(--cream)}
-.plan.featured .plan-price small,.plan.featured .plan-meta{color:#bdbdbd}
-.plan.featured .badge{border-color:var(--cream);color:var(--cream)}
-.plan.featured .btn-primary{background:var(--cream);color:var(--ink);border-color:var(--cream)}
+.plan:hover{background:var(--ink);color:var(--cream)}
+.plan:hover .plan-price small,.plan:hover .plan-meta{color:#bdbdbd}
+.plan:hover .badge{border-color:var(--cream);color:var(--cream)}
+.plan:hover .btn{background:var(--cream);color:var(--ink);border-color:var(--cream)}
 .spot-strip{margin-top:26px;padding:28px 26px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 32px}
 .spot-strip h3{font:400 clamp(30px,3.4vw,42px)/1 var(--display);text-transform:lowercase}
 .spot-strip p{color:var(--ink2);margin-top:8px}
@@ -743,7 +743,7 @@ span.parallax{display:inline-block}
         <p class="plan-meta" id="t3Meta">Works out to ₹283 per person.</p>
         <a class="btn btn-ghost" data-register data-track="register_click" data-loc="pricing" data-plan="team_3" href="#register">Register a team of 3</a>
       </div>
-      <div class="plan featured tear1">
+      <div class="paper plan tear1">
         <span class="badge flag">Best value</span>
         <p class="plan-name">Team of 4</p>
         <p class="plan-price" id="t4Price">₹1,099<small>/ team</small></p>
